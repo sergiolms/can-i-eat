@@ -1,8 +1,9 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useId,useRef,useState} from 'react';
 import {Camera,ScanBarcode,ImagePlus, X, Search,ChevronDown,Keyboard} from 'lucide-react';
 import type {IScannerControls} from '@zxing/browser';
 import {normalizeCode} from './products';
 export default function Scanner({onCode,busy,visible}:{onCode:(code:string)=>void;busy:boolean;visible:boolean}){
+ const manualId=useId();
  const video=useRef<HTMLVideoElement>(null),file=useRef<HTMLInputElement>(null),controls=useRef<IScannerControls|null>(null),live=useRef(false);
  const [manualOpen,setManualOpen]=useState(false);const attempt=useRef(0);const [active,setActive]=useState(false),[starting,setStarting]=useState(false),[reading,setReading]=useState(false),[manual,setManual]=useState(''),[error,setError]=useState('');
  const stop=()=>{attempt.current++;live.current=false;controls.current?.stop();controls.current=null;const stream=video.current?.srcObject;if(stream instanceof MediaStream)stream.getTracks().forEach(t=>t.stop());if(video.current)video.current.srcObject=null;setActive(false);setStarting(false)};
@@ -36,8 +37,8 @@ export default function Scanner({onCode,busy,visible}:{onCode:(code:string)=>voi
   <div className="scanner-actions"><button className="primary" disabled={busy||reading} onClick={active?stop:start}>{active?<X size={19}/>:<Camera size={19}/>} {active?'Cerrar cámara':'Abrir cámara'}</button>
   <button className="secondary" onClick={()=>file.current?.click()} disabled={busy||reading}><ImagePlus size={19}/>{reading?'Leyendo foto…':'Desde una foto'}</button></div>
   <input hidden ref={file} type="file" accept="image/*" aria-label="Foto del código de barras" onChange={e=>void picture(e.target.files?.[0])}/>
-  <button className="manual-toggle text-button" aria-expanded={manualOpen} aria-controls="manual-barcode" onClick={()=>setManualOpen(x=>!x)}><Keyboard size={18}/>Introducir código manualmente<ChevronDown className={manualOpen?'rotated':''} size={16}/></button>
-  <form hidden={!manualOpen} id="manual-barcode" className="input-row" onSubmit={e=>{e.preventDefault();const c=normalizeCode(manual);if(c){setError('');(document.activeElement as HTMLElement)?.blur();onCode(c)}else setError('El código debe tener 8, 12, 13 o 14 dígitos.')}}><input aria-label="Código de barras" inputMode="numeric" autoComplete="off" enterKeyHint="search" placeholder="841…" value={manual} onChange={e=>setManual(e.target.value)}/><button className="primary icon-button" aria-label="Buscar código" disabled={busy||reading}><Search size={20}/></button></form>
+  <button className="manual-toggle text-button" aria-expanded={manualOpen} aria-controls={manualId} onClick={()=>setManualOpen(x=>!x)}><Keyboard size={18}/>Introducir código manualmente<ChevronDown className={manualOpen?'rotated':''} size={16}/></button>
+  <form hidden={!manualOpen} id={manualId} className="input-row" onSubmit={e=>{e.preventDefault();const c=normalizeCode(manual);if(c){setError('');(document.activeElement as HTMLElement)?.blur();onCode(c)}else setError('El código debe tener 8, 12, 13 o 14 dígitos.')}}><input aria-label="Código de barras" inputMode="numeric" autoComplete="off" enterKeyHint="search" placeholder="841…" value={manual} onChange={e=>setManual(e.target.value)}/><button className="primary icon-button" aria-label="Buscar código" disabled={busy||reading}><Search size={20}/></button></form>
   {error&&<p className="error" role="alert">{error}</p>}
  </section>
 }

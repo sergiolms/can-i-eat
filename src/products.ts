@@ -1,4 +1,5 @@
 import type {Product} from './domain';
+import {rankProducts} from './search';
 import {cacheGet,cachePut} from './storage';
 const CONTACT='CanIEat/0.1 (https://github.com/sergiolms/can-i-eat)';
 const FIELDS='code,product_name,product_name_es,brands,ingredients_text,ingredients_text_es,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_front_url,quantity,last_modified_t,nutriments,lang';
@@ -35,7 +36,7 @@ export async function getProduct(input:string,signal?:AbortSignal):Promise<{prod
 export async function searchProducts(query:string,page=1,spain=true,signal?:AbortSignal):Promise<{products:Product[];more:boolean;cached:boolean;stale?:boolean}>{
  query=query.trim();if(query.length<2)throw Error('Escribe al menos dos caracteres.');
  const key='search:'+query.toLowerCase()+':'+page+':'+spain;const cached=await cacheGet<{products:Product[];more:boolean}>(key);
- if(cached&&Date.now()-cached.time<86400000)return {...cached.data,cached:true};
+ if(cached&&Date.now()-cached.time<86400000)return {...cached.data,products:rankProducts(cached.data.products,query),cached:true};
  try{
   const params=new URLSearchParams({q:query.replace(/[^\p{L}\p{N}\s-]/gu,' ')+(spain?' countries:"en:spain"':''),langs:'es,en',page:String(page),page_size:'16',fields:FIELDS});
   let products:Product[],more:boolean;
@@ -51,8 +52,9 @@ export async function searchProducts(query:string,page=1,spain=true,signal?:Abor
    if(!Array.isArray(data.products))throw Error('La búsqueda no está disponible en este momento.');
    products=data.products.map((p:Record<string,unknown>)=>mapProduct(p)).filter(p=>p.code);more=typeof data.count==='number'?data.count>page*16:products.length===16;
   }
+  products=rankProducts(products,query);
   await cachePut(key,{products,more});
   return {products,more,cached:false}
- }catch(e){if(signal?.aborted)throw e;if(cached)return {...cached.data,cached:true,stale:true};throw e}
+ }catch(e){if(signal?.aborted)throw e;if(cached)return {...cached.data,products:rankProducts(cached.data.products,query),cached:true,stale:true};throw e}
 }
 export const OFF_ATTRIBUTION=CONTACT;

@@ -22,3 +22,12 @@ describe('motor conservador',()=>{
  it('permite editar las líneas sin precios ni encabezados',()=>expect(splitMenu('ENTRANTES\nCroquetas 5,50 €\n(queso y jamón)\nPOSTRES\nTarta 6 €')).toEqual(['Croquetas (queso y jamón)','Tarta']));
  it('calcula etapa por fecha con modo manual alternativo',()=>{expect(stage({...DEFAULT_PROFILE,dueDate:'2031-08-10',stageMode:'date'},new Date(2030,11,30)).week).toBe(8);expect(stage({...DEFAULT_PROFILE,trimester:2}).trimester).toBe(2)});
 });
+
+describe('fuzzy finder (solo búsqueda)',()=>{
+ it.each([
+  ['jamon serrno','Jamón curado'],['jmaon serrano','Jamón curado'],['atun rjo','Atún rojo'],['rojo atun','Atún rojo'],['queso cabr','Queso de cabra'],['salmon ahumdo','Salmón ahumado'],['jmn','Jamón curado'],['leche no pasteurizada','Leche cruda'],['tirmisu','Tiramisú'],['hueov cocido','Huevo cocido'],['manchego','Queso curado']
+ ])('encuentra %s como %s', (query,name)=>expect(searchFoods(query)[0]?.name).toBe(name));
+ it('no inventa coincidencias para consultas sin relación',()=>expect(searchFoods('xyzzq')).toEqual([]));
+ it('preserva distintas preparaciones y prioriza exactas',()=>{expect(searchFoods('salmon')[0]?.name).toBe('Salmón');expect(searchFoods('salmon').map(f=>f.name)).toContain('Salmón ahumado')});
+ it('no modifica la clasificación por una coincidencia aproximada',()=>{expect(status('atun rjo','food')).not.toBe('ok');expect(status('salmon ahumdo','food')).not.toBe('ok');expect(status('Atún rojo','food')).toBe('avoid')});
+});

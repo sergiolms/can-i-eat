@@ -7,7 +7,7 @@
 Una PWA en castellano con identidad propia, pensada para usar en el móvil. No necesita cuenta ni servidor de aplicación.
 
 ## Qué puedes hacer
-- Consultar una guía de alimentos y platos con precauciones y fuentes sanitarias enlazadas.
+- Consultar alimentos, platos o códigos desde Inicio; búsqueda aproximada por nombre, alias y categoría, incluso con erratas. La guía completa queda en su propia pestaña. Las coincidencias aproximadas requieren selección explícita.
 - Buscar productos de Open Food Facts por nombre, marca y código de barras. Escanear con la cámara o una fotografía del código.
 - Importar cartas en PDF o imágenes, con OCR en español e inglés local mediante PDF.js y Tesseract. Editar el texto antes de analizar y filtrar los platos según su valoración.
 - Personalizar trimestre (manual o cálculo mediante fecha prevista) y 16 condiciones, alergias e intolerancias. Guardar favoritos y revisar historial.
@@ -20,7 +20,7 @@ Esta aplicación es **orientativa y no está validada clínicamente**. La inform
 
 ## Experiencia de usuario
 
-Interfaz mobile first, campos editables de 16 px para evitar el zoom de enfoque de iOS, navegación con retorno a la posición anterior y resultados expandibles. Consulta la [auditoría UI/UX](docs/UX-AUDIT.md).
+Inicio centrado en la consulta: buscador, escáner de código de barras y lector de cartas con acceso directo a cámara o archivo. La navegación principal contiene Inicio, Guía y Guardados. Interfaz mobile first, campos editables de 16 px para evitar el zoom de enfoque de iOS, navegación con retorno a la posición anterior y resultados expandibles. Consulta la [auditoría UI/UX](docs/UX-AUDIT.md).
 
 ## Desarrollo
 Requiere Node.js 22+.
@@ -38,7 +38,7 @@ El build copia los modelos OCR y recursos PDF desde las dependencias, sin enviar
 Para evitar despliegues paralelos desde el código fuente, selecciona **Settings → Pages → Build and deployment → Source: GitHub Actions**. El workflow se puede ejecutar manualmente desde Actions, y se ejecuta en cada push a main.
 
 ## Datos y privacidad
-- [Open Food Facts](https://world.openfoodfacts.org/) (base ODbL, contenidos DbCL, imágenes CC BY-SA). Búsqueda mediante Search-a-licious, ficha por API v3. Consultas directas con caché IndexedDB y atribución. No se replica la base entera.
+- [Open Food Facts](https://world.openfoodfacts.org/) (base ODbL, contenidos DbCL, imágenes CC BY-SA). Búsqueda mediante Search-a-licious, ficha por API v3. Consultas directas con caché IndexedDB y atribución. No se replica la base entera. Se ordenan por relevancia los productos devueltos; la cobertura de erratas del catálogo remoto depende del proveedor.
 - [Dataset público en Hugging Face](https://huggingface.co/datasets/openfoodfacts/product-database); una opción futura para importación filtrada.
 - [AESAN — Alimentación durante el embarazo (2024)](https://portal-public.aesan.gob.es/dam/jcr%3Ab3f8b893-2bf3-4a39-a7f5-1603cee0b4f8/embarazadas.pdf).
 - [AESAN — Mercurio](https://portal-public.aesan.gob.es/dam/AESAN/documentos/publicaciones/seguridad_alimentaria/RECOMENDACIONES_consumo_pescado_MERCURIO_AESAN_WEB.PDF).

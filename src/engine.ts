@@ -48,7 +48,7 @@ const allergyMap:Partial<Record<Condition,{tags:string[];words:RegExp}>>={
 };
 const allergyLabels:Partial<Record<Condition,string>>={milk:'leche',gluten:'gluten',fish:'pescado',shellfish:'marisco',nuts:'frutos secos',peanuts:'cacahuete',egg:'huevo',soy:'soja',sesame:'sésamo',celery:'apio',mustard:'mostaza',lupin:'altramuz',sulphites:'sulfitos'};
 function sourceFinding(food:Food):Finding{return {id:'food',status:food.status,title:food.name,detail:food.detail,question:food.question,source:food.source,matched:food.name}}
-export function searchFoods(query:string){const q=normalize(query);return FOODS.filter(f=>!q || [f.name,...f.aliases,f.category].some(s=>normalize(s).includes(q))).sort((a,b)=>Number(normalize(b.name)===q)-Number(normalize(a.name)===q))}
+export {searchFoods} from './search';
 function exactFood(text:string){const n=normalize(text);return FOODS.find(f=>[f.name,...f.aliases].some(x=>normalize(x)===n))}
 export function overall(findings:Finding[]):Status{return ORDER.find(s=>findings.some(f=>f.status===s))||'unknown'}
 function splitTraceIngredients(text:string){

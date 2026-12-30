@@ -32,31 +32,31 @@ test.describe('productos con API simulada',()=>{
   const fulfill=async(route:import('@playwright/test').Route)=>route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, OPTIONS'},json:route.request().url().includes('/product/')?{product,status:'success'}:{hits:[product],page_count:1,count:1}});
   await context.route('https://world.openfoodfacts.org/**',fulfill);await context.route('https://search.openfoodfacts.org/**',fulfill);
   await page.goto('./');
-  await page.getByRole('button',{name:'Supermercado',exact:true}).click();
+  await page.getByRole('button',{name:'Buscar por marca o producto'}).click();
   await page.getByRole('searchbox',{name:'Producto o marca'}).fill('queso');
   await page.getByRole('button',{name:'Buscar producto'}).click();
   await page.getByRole('button',{name:/Queso de prueba/}).click();
   await expect(page.getByRole('heading',{name:'Queso de prueba',exact:true})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Comprueba antes',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Supermercado',exact:true}).click();
+  await page.getByRole('button',{name:'Inicio',exact:true}).click();
   await page.getByRole('button',{name:'Introducir código manualmente'}).click();
   await page.getByRole('textbox',{name:'Código de barras'}).fill('8412345678905');
   await page.getByRole('button',{name:'Buscar código'}).click();
   await expect(page.getByRole('heading',{name:'Queso de prueba',exact:true})).toBeVisible();
-  await page.getByRole('button',{name:'Supermercado',exact:true}).click();
-  await page.locator('input[aria-label="Foto del código de barras"]').setInputFiles(fixture('barcode.png'));
+  await page.getByRole('button',{name:'Inicio',exact:true}).click();
+  await page.locator('.home-page input[aria-label="Foto del código de barras"]').setInputFiles(fixture('barcode.png'));
   await expect(page.getByRole('heading',{name:'Queso de prueba',exact:true})).toBeVisible({timeout:25_000});
  });
 });
 test('carta manual, PDF y OCR de imagen',async({page})=>{
  await page.goto('./');
- await page.getByRole('button',{name:'Restaurante',exact:true}).click();
+ await page.getByRole('button',{name:'Escribir platos manualmente'}).click();
  await page.locator('#menu-text').fill('Atún rojo\nQueso frito con confitura de tomate\nEspecial de la casa');
  await page.getByRole('button',{name:'Analizar 3 platos'}).click();
  await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'1 Sin datos'}).click();
  await expect(page.getByText('Especial de la casa',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Restaurante',exact:true}).click();
+ await page.getByRole('button',{name:'Volver',exact:true}).click();
  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.pdf'));
  await expect(page.locator('#menu-text')).toHaveValue(/Queso fresco[\s\S]*Solomillo con vino/,{timeout:30_000});
  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
@@ -79,7 +79,6 @@ test('guía sin conexión y diseño de escritorio',async({page,context})=>{
 test('la cámara virtual abre el escáner y se libera al cerrar',async({page,context})=>{
  await context.grantPermissions(['camera']);
  await page.goto('./');
- await page.getByRole('button',{name:'Supermercado',exact:true}).click();
  await page.getByRole('button',{name:'Abrir cámara'}).click();
  await page.waitForFunction(()=>{const video=document.querySelector('video');return !!video&&video.videoWidth>0&&video.readyState>=2},{timeout:20000});
  await expect(page.getByRole('button',{name:'Cerrar cámara'})).toBeVisible();
@@ -90,23 +89,26 @@ test('la cámara virtual abre el escáner y se libera al cerrar',async({page,con
 
 test('navegación móvil: conserva búsqueda, posición y borrador; atrás del navegador',async({page})=>{
  await page.goto('./');
- const search=page.getByRole('searchbox',{name:'Buscar alimento'});
+ const search=page.getByRole('combobox',{name:'Buscar alimento'});
  await search.fill('Miel');
  await page.getByRole('button',{name:'Consultar',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Miel',exact:true,level:1})).toBeVisible();
  await page.getByRole('button',{name:'Volver'}).click();
  await expect(search).toHaveValue('Miel');
  await search.fill('');
+ await page.getByRole('button',{name:'Guía',exact:true}).click();
  await page.getByRole('button',{name:'Ver más alimentos'}).click();
  const food=page.locator('.food-card').nth(19);await food.scrollIntoViewIfNeeded();
  const y=await page.evaluate(()=>window.scrollY);await food.click();
  await expect(page.locator('.result-intro h1')).toBeVisible();
  await page.goBack();await expect(food).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThanOrEqual(Math.max(0,y-25));
- await page.getByRole('button',{name:'Restaurante',exact:true}).click();
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();
+ await page.getByRole('button',{name:'Escribir platos manualmente'}).click();
  await page.locator('#menu-text').fill('Atún rojo\nMiel\nEspecial de la casa');
- await page.getByRole('button',{name:'Alimentos',exact:true}).click();
- await page.getByRole('button',{name:'Restaurante',exact:true}).click();
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();
+ await page.getByRole('button',{name:'Escribir platos manualmente'}).click();
  await expect(page.locator('#menu-text')).toHaveValue('Atún rojo\nMiel\nEspecial de la casa');
  await page.getByRole('button',{name:'Analizar 3 platos'}).click();
  const dish=page.locator('.dish').filter({hasText:'Atún rojo'});
@@ -132,11 +134,11 @@ test('mobile-first: controles de 16px, zoom accesible, paneles sin desbordamient
  await page.setViewportSize({width:320,height:680});await page.goto('./');
  await noOverflow();await checkFields();
  expect(await page.locator('meta[name=viewport]').getAttribute('content')).not.toMatch(/user-scalable\s*=\s*no|maximum-scale\s*=/i);
- await page.getByRole('button',{name:'Supermercado',exact:true}).click();
- await expect(page.locator('.viewfinder')).toBeHidden();await checkFields();await noOverflow();
+ await expect(page.locator('.home-page .viewfinder')).toBeHidden();await checkFields();await noOverflow();
  await page.getByRole('button',{name:'Introducir código manualmente'}).click();
  await expect(page.getByRole('textbox',{name:'Código de barras'})).toBeVisible();await checkFields();await noOverflow();
- await page.getByRole('button',{name:'Restaurante',exact:true}).click();await checkFields();await noOverflow();
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();
+ await page.getByRole('button',{name:'Escribir platos manualmente'}).click();await checkFields();await noOverflow();
  await page.getByRole('button',{name:'Configurar perfil'}).click();
  await expect(page.getByRole('button',{name:'Cerrar',exact:true})).toBeFocused();
  await checkFields();await page.getByRole('button',{name:'Fecha prevista',exact:true}).click();await checkFields();await noOverflow();
@@ -144,9 +146,52 @@ test('mobile-first: controles de 16px, zoom accesible, paneles sin desbordamient
  await page.getByRole('button',{name:'Cerrar',exact:true}).click();
  await expect(page.getByRole('button',{name:'Configurar perfil'})).toBeFocused();
  await page.getByRole('button',{name:'Guardados',exact:true}).click();await noOverflow();
- await page.getByRole('button',{name:'Alimentos',exact:true}).click();
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();
  await page.getByRole('button',{name:'Jamón serrano',exact:true}).click();await noOverflow();
  for(const width of [375,390,430,768,1024,1440]){
   await page.setViewportSize({width,height:900});await noOverflow();
  }
+});
+
+test('inicio centrado en acciones: escáner, carta y fuzzy finder explícito',async({page})=>{
+ await page.goto('./');
+ await expect(page.getByRole('heading',{name:'¿Puedo comerlo?'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Abrir cámara'})).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Hacer una foto'})).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Fotos o PDF',exact:true})).toBeInViewport();
+ await expect(page.getByRole('button',{name:'Ver más alimentos'})).toHaveCount(0);
+ const finder=page.getByRole('combobox',{name:'Buscar alimento'});
+ await finder.fill('atun rjo');
+ await expect(page.getByRole('listbox',{name:'Coincidencias de alimentos'})).toBeVisible();
+ await expect(page.getByRole('option').first()).toContainText('Atún rojo');
+ await expect(page.locator('.result-intro')).toHaveCount(0);
+ await finder.press('ArrowDown');await expect(page.getByRole('option').first()).toHaveAttribute('aria-selected','true');await finder.press('Enter');
+ await expect(page.getByRole('heading',{name:'Atún rojo',level:1})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Mejor evitar',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Volver',exact:true}).click();await expect(finder).toHaveValue('atun rjo');
+ await finder.fill('queso cabr');await page.getByRole('option',{name:/Queso de cabra/}).click();
+ await expect(page.getByRole('heading',{name:'Queso de cabra',level:1})).toBeVisible();
+ await page.getByRole('button',{name:'Volver',exact:true}).click();await finder.fill('');
+ await page.locator('input[aria-label="Archivos de carta desde inicio"]').setInputFiles(fixture('menu.pdf'));
+ await expect(page.getByRole('heading',{name:'Analizar una carta'})).toBeVisible();
+ await expect(page.locator('#menu-text')).toHaveValue(/Queso fresco[\s\S]*Solomillo con vino/,{timeout:30_000});
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();
+ await page.getByRole('button',{name:'Guía',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Guía de alimentos',level:1})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Ver más alimentos'})).toBeVisible();
+ await page.getByRole('searchbox',{name:'Buscar en la guía'}).fill('jmaon serrano');
+ await expect(page.locator('.food-card:visible').first()).toContainText('Jamón curado');
+});
+
+test('código y búsqueda de marca directamente desde el inicio',async({page,context})=>{
+ const product={code:'8412345678905',product_name_es:'Queso de prueba',brands:'Marca test',ingredients_text_es:'leche pasteurizada, sal',allergens_tags:[],traces_tags:[],categories_tags:['en:cheeses']};
+ const fulfill=async(route:import('@playwright/test').Route)=>route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, OPTIONS'},json:route.request().url().includes('/product/')?{product,status:'success'}:{hits:[product],page_count:1,count:1}});
+ await context.route('https://world.openfoodfacts.org/**',fulfill);await context.route('https://search.openfoodfacts.org/**',fulfill);
+ await page.goto('./');const finder=page.getByRole('combobox',{name:'Buscar alimento'});
+ await finder.fill('8412345678905');await page.getByRole('button',{name:'Consultar',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Queso de prueba',level:1})).toBeVisible();
+ await page.getByRole('button',{name:'Volver',exact:true}).click();await finder.fill('Marca test');
+ await page.getByRole('button',{name:'Buscar productos «Marca test»'}).click();
+ await expect(page.getByRole('searchbox',{name:'Producto o marca'})).toHaveValue('Marca test');
+ await expect(page.getByRole('button',{name:/Queso de prueba/})).toBeVisible();
 });
