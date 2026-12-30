@@ -234,7 +234,7 @@ test('catálogo ampliado: kiwi, búsqueda fuzzy y términos sin ficha',async({pa
  await page.getByRole('option').first().click();
  await expect(page.getByRole('heading',{name:'Kiwi',level:1})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Apto con precauciones',exact:true})).toBeVisible();
- await expect(page.getByText(/Lava la superficie antes de pelar/)).toBeVisible();
+ await expect(page.locator('.result-page').getByText(/Lava la superficie antes de pelar/)).toBeVisible();
  await page.getByRole('button',{name:'Volver',exact:true}).click();
  await finder.fill('hidroximetilbutirato');
  await expect(page.getByRole('option').first()).toContainText('Hidroximetilbutirato');
@@ -274,4 +274,86 @@ test('motion respects accessibility and remains interactive when disabled',async
  await page.getByRole('radio',{name:'Productos'}).check();
  await expect(page.getByRole('searchbox',{name:'Producto o marca'})).toBeVisible();
  expect(await page.locator('.action-tile').first().evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
+});
+
+test('kiwi: valoración y explicación en todas las variantes visibles',async({page})=>{
+ await page.goto('./');
+ const finder=page.getByRole('combobox',{name:'Buscar alimento'});
+ await finder.fill('kiwi');
+ const more=page.getByRole('button',{name:/Ver más coincidencias/});
+ if(await more.isVisible())await more.click();
+ for(const name of ['Kiwi fresco','Kiwi Zespri Eco','Mermelada de kiwi','Siropes de kiwi','Sorbetes de kiwi','Yogures de kiwi']){
+  const row=page.getByRole('option').filter({has:page.getByText(name,{exact:true})});
+  await expect(row).toBeVisible();await expect(row.locator('.pill')).not.toHaveText('Sin datos');await expect(row.locator('small')).not.toBeEmpty();
+ }
+ const fresh=page.getByRole('option').filter({has:page.getByText('Kiwi fresco',{exact:true})});
+ await expect(fresh.locator('.pill')).toHaveText('Apto');await fresh.click();
+ await expect(page.getByRole('heading',{name:'Apto con precauciones',exact:true})).toBeVisible();
+});
+
+test.describe('caché de búsquedas y fichas',()=>{
+ test.use({serviceWorkers:'block'});
+ test('valora la página sin N+1, enriquece una parcial y reutiliza IndexedDB tras recargar',async({page,context})=>{
+  const kiwi={code:'8412345678905',product_name_es:'Kiwi fresco',brands:'Marca',ingredients_text_es:'kiwi',allergens_tags:[],traces_tags:[],categories_tags:['en:kiwis']};
+  const partial={...kiwi,code:'8412345678906',product_name_es:'Kiwi verde',ingredients_text_es:'',traces_tags:undefined};
+  const enriched={...kiwi,code:partial.code,product_name_es:'Kiwi verde'};
+  let searches=0,details=0;
+  const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET, OPTIONS'};
+  await context.route('https://search.openfoodfacts.org/**',async route=>{
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+   searches++;await route.fulfill({status:200,headers,json:{hits:[kiwi,partial],page_count:1,count:2}});
+  });
+  await context.route('https://world.openfoodfacts.org/**',async route=>{
+   if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
+   details++;await route.fulfill({status:200,headers,json:{product:enriched}});
+  });
+  const runSearch=async(term:string)=>{
+   await page.getByRole('radio',{name:'Productos'}).check();
+   await page.getByRole('searchbox',{name:'Producto o marca'}).fill(term);
+   await page.getByRole('button',{name:'Consultar'}).click();
+   await expect(page.locator('.assessed-product')).toHaveCount(2);
+  };
+  await page.goto('./');await runSearch('Kiwi');
+  const first=page.locator('.assessed-product').filter({hasText:'Kiwi fresco'}),second=page.locator('.assessed-product').filter({hasText:'Kiwi verde'});
+  await expect(first.locator('.pill')).toHaveText('Apto');await expect(second.locator('.pill')).toHaveText('Sin datos');
+  expect(searches).toBe(1);expect(details).toBe(0);
+  await first.click();await expect(page.getByRole('heading',{name:'Kiwi fresco',level:1})).toBeVisible();
+  expect(details).toBe(0);await page.getByRole('button',{name:'Volver',exact:true}).click();
+  await second.click();await expect(page.getByRole('heading',{name:'Kiwi verde',level:1})).toBeVisible();
+  expect(details).toBe(1);await page.getByRole('button',{name:'Volver',exact:true}).click();
+  await expect(second.locator('.pill')).toHaveText('Apto');
+  await page.getByRole('button',{name:'Borrar búsqueda'}).click();await runSearch(' KIWI ');
+  expect(searches).toBe(1);expect(details).toBe(1);
+  await page.reload();await context.setOffline(true);await runSearch('kiwi');
+  await expect(second.locator('.pill')).toHaveText('Apto');await first.click();
+  await expect(page.getByRole('heading',{name:'Kiwi fresco',level:1})).toBeVisible();
+  expect(searches).toBe(1);expect(details).toBe(1);
+ });
+});
+
+test.describe('paginación y región',()=>{
+ test.use({serviceWorkers:'block'});
+ test('solo busca al confirmar, no repite páginas y separa el país; recalcula perfil localmente',async({page,context})=>{
+  const calls:string[]=[];
+  const base={product_name_es:'Kiwi fresco',brands:'Marca',ingredients_text_es:'kiwi',allergens_tags:[],traces_tags:[],categories_tags:['en:kiwis']};
+  await context.route('https://search.openfoodfacts.org/**',async route=>{
+   const url=new URL(route.request().url()),p=url.searchParams.get('page'),es=url.searchParams.get('q')?.includes('en:spain');
+   calls.push((es?'ES':'ALL')+':'+p);
+   const item={...base,code:p==='2'?'8412345678906':'8412345678905',product_name_es:p==='2'?'Kiwi segunda página':es?'Kiwi España':'Kiwi mundial'};
+   await route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*'},json:{hits:[item],page_count:es?2:1}});
+  });
+  await page.goto('./');await page.getByRole('radio',{name:'Productos'}).check();
+  const field=page.getByRole('searchbox',{name:'Producto o marca'});
+  await field.pressSequentially('kiwi');await page.waitForTimeout(300);expect(calls).toEqual([]);
+  await page.getByRole('button',{name:'Consultar'}).click();await expect(page.locator('.assessed-product')).toHaveCount(1);
+  await page.getByRole('button',{name:'Cargar más'}).click();await expect(page.locator('.assessed-product')).toHaveCount(2);
+  expect(calls).toEqual(['ES:1','ES:2']);
+  await page.getByRole('checkbox',{name:'Priorizar España'}).uncheck();await expect(page.locator('.assessed-product').first()).toContainText('Kiwi mundial');expect(calls).toEqual(['ES:1','ES:2','ALL:1']);
+  await page.getByRole('checkbox',{name:'Priorizar España'}).check();await expect(page.locator('.assessed-product')).toHaveCount(2);expect(calls).toEqual(['ES:1','ES:2','ALL:1']);
+  await page.getByRole('button',{name:'Configurar perfil'}).click();
+  await page.getByRole('checkbox',{name:/Malabsorción de fructosa/}).check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
+  for(const row of await page.locator('.assessed-product').all())await expect(row.locator('.pill')).toHaveText('Comprobar');
+  expect(calls).toEqual(['ES:1','ES:2','ALL:1']);
+ });
 });

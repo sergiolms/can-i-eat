@@ -28,3 +28,34 @@ describe('cobertura del catálogo por familias',()=>{
  });
  it.each(['rodaballo crudo','conejo poco hecho','pato al punto','chistorra cruda','hígado de pollo a la plancha','vieiras crudas','infusión de regaliz'])('detecta riesgos en nuevas familias: %s',name=>expect(verdict(name,'menu')).toBe('avoid'));
 });
+
+describe('valoraciones al montar resultados',()=>{
+ it('evalúa todas las variantes de kiwi sin extrapolar composición',()=>{
+  const results=searchFoods('kiwi');
+  for(const name of ['Kiwi','Kiwi fresco','Kiwi Zespri Eco','Mermelada de kiwi','Siropes de kiwi','Sorbetes de kiwi','Yogures de kiwi']){
+   expect(results.some(f=>f.name===name),name).toBe(true);
+   const v=analyze(name,DEFAULT_PROFILE);
+   expect(overall(v),name).not.toBe('unknown');
+   expect(v.every(f=>!!f.detail),name).toBe(true);
+  }
+  expect(verdict('Kiwi fresco')).toBe('ok');
+  expect(verdict('Kiwi Zespri Eco')).toBe('check');
+  expect(verdict('Mermelada de kiwi')).toBe('check');
+  expect(verdict('Sorbetes de kiwi')).toBe('check');
+  expect(verdict('Yogures de kiwi')).toBe('check');
+ });
+ it('no convierte un nombre parecido, un suplemento o una receta desconocida en apto',()=>{
+  expect(verdict('hidroximetilbutirato')).toBe('unknown');
+  expect(verdict('kiwwi')).toBe('unknown');
+  expect(verdict('kiwi con vino')).toBe('avoid');
+  expect(verdict('yuca cruda')).toBe('avoid');
+ });
+ it('reutiliza las valoraciones de un perfil, no las de otro',async()=>{
+  const {assessFood}=await import('../src/assessments');
+  const f=searchFoods('kiwi')[0];
+  const a=assessFood(f,DEFAULT_PROFILE);
+  expect(assessFood(f,{...DEFAULT_PROFILE})).toBe(a);
+  expect(assessFood(f,{...DEFAULT_PROFILE,conditions:['fructose']}).status).toBe('check');
+  expect(a.status).toBe('ok');
+ });
+});

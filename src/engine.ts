@@ -1,6 +1,6 @@
 import {normalize, ORDER, type Condition, type Finding, type Product, type Profile, type SourceId, type Status} from './domain';
 import {FOODS,type Food} from './foods';
-import {findReviewedFood,isCatalogOnly} from './catalog';
+import {findReviewedFood,isCatalogOnly,catalogContext} from './catalog';
 type Rule = {id:string;match:RegExp;status:Status;title:string;detail:string;question?:string;source?:SourceId;unless?:RegExp;productCheck?:boolean};
 const cooking='Apto si está completamente cocinado (más de 70 °C durante al menos dos minutos en el centro), sin partes crudas y con una manipulación y conservación adecuadas.';
 const familyNames=(context:string)=>FOODS.filter(f=>f.context===context).flatMap(f=>[f.name,...f.aliases]).map(normalize).filter(n=>n&&n!=='buey').map(n=>n.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')).join('|');
@@ -28,8 +28,8 @@ const rules:Rule[]=[
  {id:'unpasteurized',match:/\b(leche cruda|leche no pasteurizada|queso de leche cruda|queso(?: fresco| blando| de cabra)? no pasteurizado|sin pasteurizar)\b/,status:'avoid',title:'Lácteo no pasteurizado',detail:'Evita la leche cruda; en quesos frescos y blandos confirma la pasteurización.',question:'¿Hay una alternativa pasteurizada?'},
  {id:'cheese',match:/\b(quesos?|mozzarella|burrata|brie|camembert|roquefort|gorgonzola|ricotta|requeson|parmesano|cheddar|manchego|gouda|emmental|feta|mascarpone)\b/,unless:pasteurizedCheese,status:'check',title:'Tipo de queso y pasteurización',detail:'Comprueba el tratamiento de la leche, presentación, conservación y retira la corteza.',question:'¿Es de leche pasteurizada? ¿Se sirve sin corteza?'},
  {id:'cheese-safe',match:pasteurizedCheese,status:'ok',title:'Queso con pasteurización indicada',detail:'Apto si la leche está pasteurizada, se conserva correctamente y se retira la corteza. Evita las presentaciones industriales loncheadas o ralladas.',question:'¿Confirman que es de leche pasteurizada y se sirve sin corteza?'},
- {id:'dairy-safe',match:/\b(leche (?:uht|pasteurizada|esterilizada|en polvo)|(?:yogur|yogurt|nata) (?:pasteurizad[oa]|de leche pasteurizada))\b/,status:'ok',title:'Lácteo tratado térmicamente',detail:'Apto si ha recibido el tratamiento indicado y se mantiene la conservación correcta. Comprueba el envase real.'},
- {id:'dairy',match:/\b(leche|yogur|yogurt|nata|kefir)\b/,unless:/\b(leche cruda|leche no pasteurizada|leche en polvo|leche uht|leche pasteurizada|leche esterilizada|leche de (soja|almendra|avena)|(?:yogur|yogurt|nata) (?:pasteurizad[oa]|de leche pasteurizada))\b/,status:'check',title:'Tratamiento de los lácteos',detail:'Comprueba que los lácteos se han pasteurizado o esterilizado y respeta su conservación.',question:'¿Son pasteurizados o UHT?'},
+ {id:'dairy-safe',match:/\b(leche (?:uht|pasteurizada|esterilizada|en polvo)|(?:yogur(?:es)?|yogurts?|nata) (?:pasteurizad[oa]|de leche pasteurizada))\b/,status:'ok',title:'Lácteo tratado térmicamente',detail:'Apto si ha recibido el tratamiento indicado y se mantiene la conservación correcta. Comprueba el envase real.'},
+ {id:'dairy',match:/\b(leche|yogur(?:es)?|yogurts?|nata|kefir)\b/,unless:/\b(leche cruda|leche no pasteurizada|leche en polvo|leche uht|leche pasteurizada|leche esterilizada|leche de (soja|almendra|avena)|(?:yogur(?:es)?|yogurts?|nata) (?:pasteurizad[oa]|de leche pasteurizada))\b/,status:'check',title:'Tratamiento de los lácteos',detail:'Comprueba que los lácteos se han pasteurizado o esterilizado y respeta su conservación.',question:'¿Son pasteurizados o UHT?'},
  {id:'raw-egg',match:/\b(huevo crudo|huevos crudos|yema liquida|yema cruda|merengue crudo|huevos? poco (?:hechos?|cuajados?)|tortilla poco (?:hecha|cuajada)|tortilla sin cuajar|tortilla cruda)\b/,status:'avoid',title:'Huevo crudo',detail:'Evita huevos crudos o insuficientemente cocinados.',question:'¿Puede servirse completamente cocinado?'},
  {id:'egg-sauce',match:/\b(mayonesa|mahonesa|alioli|salsa cesar|tiramisu|mousse|merengue|helado casero)\b/,unless:pasteurizedSauce,status:'check',title:'Posible huevo crudo',detail:'Comprueba el uso de huevo pasteurizado, la cocción y la conservación; algunos postres también llevan alcohol.',question:'¿Está elaborado con huevo pasteurizado y sin alcohol?'},
  {id:'egg',match:/\b(huevos?|tortilla)\b/,unless:/\b(huevo cocido|huevo duro|huevos cocidos|huevos? (?:liquidos? )?pasteurizad[oa]s?|huevo en polvo|tortilla (?:bien )?cuajada)\b/,status:'check',title:'Cocción del huevo',detail:'Confirma que está completamente cocinado o que se emplea huevo pasteurizado cuando corresponde.',question:'¿La clara y la yema están bien hechas?'},
@@ -56,8 +56,9 @@ const rules:Rule[]=[
  {id:'herbs',match:/\b(infusion|cantueso|manzanilla|melisa|tila|suplemento)\b/,status:'unknown',title:'Seguridad de la planta o suplemento',detail:'No puede valorarse sin identificar la sustancia y consultar a un profesional sanitario.'},
  {id:'frozen',match:/\b(frutas congeladas|verduras congeladas|espinacas congeladas)\b/,status:'check',title:'Instrucciones de cocción',detail:'Si el envase indica cocinar antes de consumir, no las consumas directamente.'}
 ];
+const compiledRules=rules.map(rule=>({...rule,unlessGlobal:rule.unless?new RegExp(rule.unless.source,'g'):undefined}));
 const allergyMap:Partial<Record<Condition,{tags:string[];words:RegExp}>>={
- milk:{tags:['milk'],words:/\b(leche|lactosa|suero de leche|caseina|queso|yogur|mantequilla|nata|crema de leche|mozzarella|burrata|brie)\b/},
+ milk:{tags:['milk'],words:/\b(leche|lactosa|suero de leche|caseina|queso|yogur(?:es)?|yogurts?|mantequilla|nata|crema de leche|mozzarella|burrata|brie)\b/},
  gluten:{tags:['gluten','wheat','barley','rye','oats','spelt','kamut'],words:/\b(trigo|cebada|centeno|espelta|gluten|avena|pan|pasta|harina de trigo|fideos|galletas|croquetas)\b/},
  fish:{tags:['fish'],words:/\b(pescado|atun|bonito|salmon|merluza|bacalao|anchoas?|boquerones?|dorada|lubina|rape|sardinas?)\b/},
  shellfish:{tags:['crustaceans','molluscs'],words:/\b(marisco|gambas?|camarones?|langostinos?|cangrejo|mejillones?|almejas?|ostras?|pulpo|calamar|sepia|berberechos?|langosta|cigalas?)\b/},
@@ -94,7 +95,7 @@ function allergyFindings(text:string,profile:Profile,product?:Product):Finding[]
    out.push({id:'allergy-'+cond,status:verified||trace?'avoid':'check',title:verified?'Contiene '+label:trace?'Posibles trazas de '+label:m&&!negated?'Posible presencia de '+label:'Comprueba '+label,detail:verified||trace?'Según el etiquetado registrado, existe presencia o riesgo de contacto. No lo consumas si no es compatible con tu pauta médica.':'El nombre o la ausencia de coincidencias no garantiza que esté libre del alérgeno. Confirma la etiqueta completa y la contaminación cruzada con el fabricante o personal.',matched:verified||trace?label:m?.[0],source:'allergens',question:'¿Puedes confirmar ingredientes, trazas y contaminación cruzada?'});
   }
   if(cond==='lactose'){
-   const dairy=/\b(leche|lactosa|nata|suero|quesos?|yogur|yogurt|mantequilla|crema|bechamel|caseina|lactosuero|helado|croquetas?|salsas?|pizza|gratinad[oa]s?|pure|batido|fiambre|hamburguesas?)\b/.test(t);
+   const dairy=/\b(leche|lactosa|nata|suero|quesos?|yogur(?:es)?|yogurts?|mantequilla|crema|bechamel|caseina|lactosuero|helado|croquetas?|salsas?|pizza|gratinad[oa]s?|pure|batido|fiambre|hamburguesas?)\b/.test(t);
    const free=/\b(sin lactosa|0 lactosa)\b/.test(t);
    const possible=!!dairy||!!product?.allergens.some(x=>x.replace(/^en:/,'')==='milk');
    if(possible||free){
@@ -131,9 +132,10 @@ export function analyze(text:string,profile:Profile,kind:'food'|'menu'|'product'
  // Separate independent clauses to avoid treating preparation of one ingredient as preparation of another.
  const clauses=body.replace(/(\d),(?=\d)/g,'$1.').split(/[,;·\n]/).map(normalize).filter(Boolean);
  if(!exact || kind!=='food'){
-  for(const rule of rules){
-   const match=clauses.map(clause=>({clause,m:(rule.unless?clause.replace(new RegExp(rule.unless.source,'g'),' '):clause).match(rule.match)})).find(({m})=>m);
-   if(!match?.m)continue;
+  for(const rule of compiledRules){
+   let match:{clause:string;m:RegExpMatchArray}|undefined;
+   for(const clause of clauses){const m=(rule.unlessGlobal?clause.replace(rule.unlessGlobal,' '):clause).match(rule.match);if(m){match={clause,m};break}}
+   if(!match)continue;
    if(baked&&rule.id==='egg')continue;
    if(kind==='product'&&rule.status==='ok'&&!rule.productCheck&&!rule.match.test(normalize(text)))continue;
    // A clearly expressed preparation attached to the matched ingredient can soften a
@@ -152,8 +154,21 @@ export function analyze(text:string,profile:Profile,kind:'food'|'menu'|'product'
   if(!found.length){
     const simple=exactFood(text);
     const ingredientText=normalize(ingredientParts.ingredients);
-    const productSimple=kind==='product'&&ingredientText?FOODS.find(f=>f.status==='ok'&&[f.name,...f.aliases].some(x=>normalize(x)===ingredientText)):undefined;
-    if(baked)found.push({id:'baked',status:'ok',title:'Producto de panadería o repostería horneado',detail:'Si es un producto horneado listo para comer, sin rellenos crudos ni ingredientes de riesgo añadidos posteriormente, puede ser compatible. Comprueba el envase real, la fecha y la conservación.',source:'aesan',question:'Confirma que es el producto horneado listo para consumir.'});
+    const ingredientContext=kind==='product'&&ingredientText?catalogContext(ingredientText):undefined;
+    const ingredientFood=kind==='product'&&ingredientText?(exactFood(ingredientText)||(ingredientContext?.plainFresh?ingredientContext.food:undefined)):undefined;
+    const productSimple=ingredientFood?.status==='ok'?ingredientFood:undefined;
+    const catalog=kind!=='product'?catalogContext(text):undefined;
+    if(catalog?.plainFresh){
+     found.push({...sourceFinding(catalog.food),id:'catalog-fresh',title:'Variante de '+catalog.food.name.toLowerCase(),detail:catalog.food.detail+' Valoración por ser una variante fresca del alimento, no una revisión de una etiqueta comercial.'});
+     if(kind==='menu')found.push({id:'menu-fresh',status:'check',title:'Higiene de la fruta en la carta',detail:'Confirma que se ha lavado y preparado con higiene.',source:'aesan',question:'¿Está bien lavada y pelada según corresponda?'});
+    }else if(catalog){
+     const n=normalize(text),component=catalog.food;
+     const dessert=/\b(?:sorbetes?|helados?|granizados?)\b/.test(n);
+     const preserve=/\b(?:mermeladas?|confituras?|compotas?|siropes?|jarabes?)\b/.test(n);
+     found.push({id:'catalog-context',status:'check',title:dessert?'Ingredientes y conservación del postre':preserve?'Ingredientes y conservación del preparado':'Comprueba el alimento y su preparación',
+      detail:dessert?'Confirma los ingredientes, la higiene de la fruta, la conservación y si contiene alcohol, huevo crudo o lácteos sin pasteurizar. El nombre no identifica la receta completa.':preserve?'Comprueba la receta o etiqueta, los ingredientes añadidos y la conservación; el nombre no confirma la composición completa.':'El nombre incluye «'+component.name+'», pero no identifica todos los ingredientes ni cómo se prepara. '+component.detail,
+      matched:component.name,source:dessert||preserve?'aesan':component.source,question:'¿Puedes confirmar los ingredientes y la preparación?'});
+    }else if(baked)found.push({id:'baked',status:'ok',title:'Producto de panadería o repostería horneado',detail:'Si es un producto horneado listo para comer, sin rellenos crudos ni ingredientes de riesgo añadidos posteriormente, puede ser compatible. Comprueba el envase real, la fecha y la conservación.',source:'aesan',question:'Confirma que es el producto horneado listo para consumir.'});
     else if(productSimple)found.push({...sourceFinding(productSimple),detail:productSimple.detail+' Contrasta la lista del envase y conserva la preparación adecuada.'});
     else if(simple&&kind==='menu'&&simple.status==='ok')found.push({...sourceFinding(simple),detail:simple.detail+' Confirma los ingredientes no indicados en la carta.'});
     else if(simple&&kind==='menu'&&simple.status!=='ok')found.push(sourceFinding(simple));
@@ -171,7 +186,8 @@ export function analyze(text:string,profile:Profile,kind:'food'|'menu'|'product'
  if(kind==='food'&&!exact&&isCatalogOnly(text)&&found.some(f=>f.status==='unknown')){
   found.push({id:'catalog-only',status:'unknown',title:'Nombre en el catálogo, sin ficha específica',detail:'Open Food Facts aporta el nombre, no una valoración de su seguridad durante el embarazo. Comprueba los avisos concretos, los ingredientes y la preparación; no se puede certificar que sea apto.',source:'off-taxonomy'});
  }
- if(product?.ingredientsLanguage&&product.ingredientsLanguage!=='es')found.push({id:'language',status:'unknown',title:'Ingredientes en otro idioma',detail:'Parte del análisis utiliza reglas en español. Revisa la etiqueta en español antes de decidir.',source:'off'});
+ if(product?.ingredientsLanguage&&product.ingredientsLanguage!=='es')found.push({id:'language',status:'unknown',title:product.ingredientsLanguage==='unknown'?'Idioma de los ingredientes no confirmado':'Ingredientes en otro idioma',detail:'Parte del análisis utiliza reglas en español. Revisa la etiqueta en español antes de decidir.',source:'off'});
+ if(product?.searchComplete===false)found.push({id:'partial-search',status:'unknown',title:'Etiqueta parcial en el resultado',detail:'La búsqueda no incluye todos los campos de ingredientes, alérgenos o categorías. Abre el producto para intentar recuperar su ficha completa; verifica el envase real.',source:'off'});
  if(product&&!product.ingredients.trim())found.push({id:'missing-ingredients',status:'unknown',title:'Falta la lista de ingredientes',detail:'El registro no contiene ingredientes legibles. Comprueba el envase antes de decidir.',source:'off'});
  return [...found,...allergyFindings(allergyBody,profile,product)];
 }

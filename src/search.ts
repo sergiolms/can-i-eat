@@ -6,12 +6,16 @@ import {CATALOG_TERMS} from './catalog';
 const STOP=new Set(['de','del','la','las','el','los','en','con','y','a']);
 const words=(s:string)=>s.split(' ').filter(x=>x&&!STOP.has(x));
 function distance(a:string,b:string){
- const d=Array.from({length:a.length+1},(_,i)=>Array.from({length:b.length+1},(_,j)=>i===0?j:j===0?i:0));
- for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++){
-  d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+Number(a[i-1]!==b[j-1]));
-  if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+ let prior=new Uint16Array(b.length+1),prev=Uint16Array.from({length:b.length+1},(_,i)=>i),row=new Uint16Array(b.length+1);
+ for(let i=1;i<=a.length;i++){
+  row[0]=i;
+  for(let j=1;j<=b.length;j++){
+   row[j]=Math.min(prev[j]+1,row[j-1]+1,prev[j-1]+Number(a[i-1]!==b[j-1]));
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],prior[j-2]+1);
+  }
+  const reuse=prior;prior=prev;prev=row;row=reuse;
  }
- return d[a.length][b.length];
+ return prev[b.length];
 }
 function wordScore(q:string,w:string){
  if(q===w)return 0;
@@ -37,7 +41,7 @@ function normalizedScore(q:string,t:string){
  for(const a of qw){let best=Infinity,index=-1;for(let i=0;i<tw.length;i++){if(used.has(i))continue;const score=wordScore(a,tw[i]);if(score<best){best=score;index=i}}if(index<0)return Infinity;used.add(index);cost+=best;}
  return 20+cost/qw.length+(tw.length-qw.length)*.2;
 }
-const index=(foods:Food[])=>foods.map(food=>({food,fields:[food.name,...food.aliases].map(normalize)}));
+const index=(foods:Food[])=>foods.map(food=>({food,category:normalize(food.category),fields:[food.name,...food.aliases].map(normalize)}));
 const indexed=index(FOODS);
 const catalogIndexed=index(CATALOG_TERMS);
 function externalScore(q:string,fields:string[],fuzzy:boolean){
@@ -51,10 +55,16 @@ function externalScore(q:string,fields:string[],fuzzy:boolean){
  }
  return best;
 }
+const queryCache=new Map<string,Food[]>();
+export function clearFoodSearchCache(){queryCache.clear()}
 export function searchFoods(query:string):Food[]{
  const q=normalize(query);if(!q)return FOODS;
- const local=indexed.map(({food,fields},index)=>{
-  const score=Math.min(...fields.map((field,i)=>normalizedScore(q,field)+(i?1:0)),normalize(food.category).includes(q)?40:Infinity);
+ const hit=queryCache.get(q);if(hit){queryCache.delete(q);queryCache.set(q,hit);return hit}
+ const result=calculateFoods(q);queryCache.set(q,result);if(queryCache.size>64)queryCache.delete(queryCache.keys().next().value!);return result;
+}
+function calculateFoods(q:string):Food[]{
+ const local=indexed.map(({food,fields,category},index)=>{
+  const score=Math.min(...fields.map((field,i)=>normalizedScore(q,field)+(i?1:0)),category.includes(q)?40:Infinity);
   return {food,index,score};
  }).filter(x=>Number.isFinite(x.score));
  // Keep a one-character query fast and avoid flooding the guide with the external vocabulary.

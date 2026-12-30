@@ -40,7 +40,7 @@ export type Condition = typeof CONDITIONS[number]['id'];
 export interface Profile { name:string; dueDate:string; trimester:0|1|2|3; stageMode:'manual'|'date'; conditions:Condition[] }
 export const DEFAULT_PROFILE:Profile = {name:'',dueDate:'',trimester:0,stageMode:'manual',conditions:[]};
 export type Finding = {id:string;status:Status;title:string;detail:string;question?:string;source:SourceId;matched?:string};
-export type Product = {code:string;name:string;brand:string;ingredients:string;ingredientsLanguage?:string;allergens:string[];traces:string[];categories:string[];image:string;modified?:number;sugars?:number;carbohydrates?:number;quantity?:string;cacheStale?:boolean};
+export type Product = {code:string;name:string;brand:string;ingredients:string;ingredientsLanguage?:string;allergens:string[];traces:string[];categories:string[];image:string;modified?:number;sugars?:number;carbohydrates?:number;quantity?:string;cacheStale?:boolean;searchComplete?:boolean};
 export type Entry = {id:string;kind:'food'|'product'|'menu';name:string;product?:Product;lines?:string[];created:number};
 export function normalize(t:string){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9ñ]+/g,' ').trim()}
 export function stage(profile:Profile, now = new Date()){
