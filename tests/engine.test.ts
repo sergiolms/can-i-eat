@@ -25,7 +25,7 @@ describe('motor de seguridad alimentaria',()=>{
 
 describe('fuzzy finder (solo búsqueda)',()=>{
  it.each([
-  ['jamon serrno','Jamón curado'],['jmaon serrano','Jamón curado'],['atun rjo','Atún rojo'],['rojo atun','Atún rojo'],['queso cabr','Queso de cabra'],['salmon ahumdo','Salmón ahumado'],['jmn','Jamón curado'],['leche no pasteurizada','Leche cruda'],['tirmisu','Tiramisú'],['hueov cocido','Huevo cocido'],['manchego','Queso curado']
+  ['jamon serrno','Jamón curado'],['jmaon serrano','Jamón curado'],['atun rjo','Atún rojo'],['rojo atun','Atún rojo'],['queso cabr','Queso de cabra'],['salmon ahumdo','Salmón ahumado'],['jmn','Jamón curado'],['leche no pasteurizada','Leche cruda'],['tirmisu','Tiramisú'],['hueov cocido','Huevo cocido'],['manchego','Queso manchego']
  ])('encuentra %s como %s', (query,name)=>expect(searchFoods(query)[0]?.name).toBe(name));
  it('no inventa coincidencias para consultas sin relación',()=>expect(searchFoods('xyzzq')).toEqual([]));
  it('preserva distintas preparaciones y prioriza exactas',()=>{expect(searchFoods('salmon')[0]?.name).toBe('Salmón');expect(searchFoods('salmon').map(f=>f.name)).toContain('Salmón ahumado')});

@@ -214,3 +214,23 @@ test('la carta distingue aptos con indicaciones, comprobación y evitar',async({
  await expect(dish.locator('.question')).toContainText('completamente hecho');
  await expect(page.getByText('Entrecot poco hecho',{exact:true})).toBeHidden();
 });
+
+test('catálogo ampliado: kiwi, búsqueda fuzzy y términos sin ficha',async({page})=>{
+ await page.goto('./');
+ const finder=page.getByRole('combobox',{name:'Buscar alimento'});
+ await finder.fill('kiwwi');
+ await expect(page.getByRole('option').first()).toContainText('Kiwi');
+ await page.getByRole('option').first().click();
+ await expect(page.getByRole('heading',{name:'Kiwi',level:1})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Apto con precauciones',exact:true})).toBeVisible();
+ await expect(page.getByText(/Lava la superficie antes de pelar/)).toBeVisible();
+ await page.getByRole('button',{name:'Volver',exact:true}).click();
+ await finder.fill('hidroximetilbutirato');
+ await expect(page.getByRole('option').first()).toContainText('Hidroximetilbutirato');
+ await page.getByRole('option').first().click();
+ await expect(page.getByRole('heading',{name:'Información insuficiente',exact:true})).toBeVisible();
+ await expect(page.getByText('Nombre en el catálogo, sin ficha específica')).toBeVisible();
+ await page.getByRole('button',{name:'Guía',exact:true}).click();
+ await page.getByRole('combobox',{name:'Categoría de alimentos'}).selectOption('Catálogo adicional');
+ await expect(page.getByRole('region',{name:'Guía de alimentos'}).locator('.food-card').first()).toBeVisible();
+});

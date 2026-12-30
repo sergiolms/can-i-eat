@@ -25,8 +25,10 @@ Los riesgos identificados y las comprobaciones necesarias prevalecen sobre las p
 - [AESAN — Mercurio en el pescado](https://portal-public.aesan.gob.es/dam/AESAN/documentos/publicaciones/seguridad_alimentaria/RECOMENDACIONES_consumo_pescado_MERCURIO_AESAN_WEB.PDF): recomendaciones según especie.
 - [AESAN — Etiquetado y alergias](https://eletiquetadocuentamucho.aesan.gob.es/alergias.html): declaración de alérgenos.
 - [NIDDK — Intolerancia a la lactosa](https://www.niddk.nih.gov/health-information/informacion-de-la-salud/enfermedades-digestivas/intolerancia-lactosa/alimentos-dietas-nutricion): etiquetado y tolerancia individual.
-- [NHS — Alimentación durante el embarazo](https://www.justonenorfolk.co.uk/media/4kua0cun/ew_healthy-pregnancy-for-web-24-july-2022-compressed.pdf): guía complementaria.
-- [Open Food Facts](https://world.openfoodfacts.org/): catálogo colaborativo de productos, ingredientes y códigos de barras. Base ODbL, contenidos DbCL, imágenes CC BY-SA. Consultas directas mediante Search-a-licious y API v3; no se replica el catálogo ni se verifica clínicamente.
+- [NHS — Alimentación durante el embarazo](https://www.nhs.uk/pregnancy/keeping-well/foods-to-avoid/): guía complementaria; [NHS Just One Norfolk](https://www.justonenorfolk.nhs.uk/media/4kua0cun/ew_healthy-pregnancy-for-web-24-july-2022-compressed.pdf#page=41) para la miel.
+- [OMS — Toxinas naturales en alimentos](https://www.who.int/news-room/fact-sheets/detail/natural-toxins-in-food): riesgos de alimentos como la yuca y las setas silvestres.
+- [Open Food Facts](https://world.openfoodfacts.org/): catálogo colaborativo de productos, ingredientes y códigos de barras. Base ODbL, contenidos DbCL, imágenes CC BY-SA. Consultas directas mediante Search-a-licious y API v3; no se replica la base de productos ni se verifica clínicamente.
+- [Taxonomías de Open Food Facts](src/data/README.md): vocabulario local (ingredientes y categorías en español, con sinónimos). 719 fichas propias y 5.057 términos adicionales consultables. Los nombres importados no son evidencia de seguridad: únicamente se muestran conclusiones derivadas de reglas documentadas; si no existen datos suficientes se indica expresamente.
 
 Las cartas se obtienen del texto, las imágenes o PDF proporcionados por el usuario. No se envían a un servidor de análisis.
 

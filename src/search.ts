@@ -1,5 +1,6 @@
 import {normalize,type Product} from './domain';
 import {FOODS,type Food} from './foods';
+import {CATALOG_TERMS} from './catalog';
 
 // Search only: approximate matches never become input to the safety rules automatically.
 const STOP=new Set(['de','del','la','las','el','los','en','con','y','a']);
@@ -23,8 +24,9 @@ function wordScore(q:string,w:string){
  if(q[0]===w[0]&&q.length/w.length>=.55){let i=0;for(const c of w){if(c===q[i])i++}if(i===q.length)return 8;}
  return Infinity;
 }
-export function matchScore(query:string,target:string){
- const q=normalize(query),t=normalize(target);if(!q||!t)return Infinity;
+export function matchScore(query:string,target:string){return normalizedScore(normalize(query),normalize(target))}
+function normalizedScore(q:string,t:string){
+ if(!q||!t)return Infinity;
  if(q===t)return 0;
  if(t.startsWith(q))return 10+Math.min(3,(t.length-q.length)/20);
  if(t.includes(q))return 15+Math.min(3,(t.length-q.length)/20);
@@ -35,13 +37,36 @@ export function matchScore(query:string,target:string){
  for(const a of qw){let best=Infinity,index=-1;for(let i=0;i<tw.length;i++){if(used.has(i))continue;const score=wordScore(a,tw[i]);if(score<best){best=score;index=i}}if(index<0)return Infinity;used.add(index);cost+=best;}
  return 20+cost/qw.length+(tw.length-qw.length)*.2;
 }
-const indexed=FOODS.map(food=>({food,fields:[food.name,...food.aliases]}));
+const index=(foods:Food[])=>foods.map(food=>({food,fields:[food.name,...food.aliases].map(normalize)}));
+const indexed=index(FOODS);
+const catalogIndexed=index(CATALOG_TERMS);
+function externalScore(q:string,fields:string[],fuzzy:boolean){
+ let best=Infinity;
+ for(let i=0;i<fields.length;i++){
+  const t=fields[i];
+  if(t===q)return i?1:0;
+  if(t.startsWith(q))best=Math.min(best,10+(i?1:0)+Math.min(3,(t.length-q.length)/20));
+  else if(q.length>=3&&t.includes(q))best=Math.min(best,15+(i?1:0)+Math.min(3,(t.length-q.length)/20));
+  else if(fuzzy&&q.length>=4&&q.length<=70&&t.length<=100)best=Math.min(best,normalizedScore(q,t)+(i?1:0));
+ }
+ return best;
+}
 export function searchFoods(query:string):Food[]{
  const q=normalize(query);if(!q)return FOODS;
- return indexed.map(({food,fields},index)=>{
-  const score=Math.min(...fields.map((field,i)=>matchScore(q,field)+(i?1:0)),normalize(food.category).includes(q)?40:Infinity);
+ const local=indexed.map(({food,fields},index)=>{
+  const score=Math.min(...fields.map((field,i)=>normalizedScore(q,field)+(i?1:0)),normalize(food.category).includes(q)?40:Infinity);
   return {food,index,score};
- }).filter(x=>Number.isFinite(x.score)).sort((a,b)=>a.score-b.score||a.index-b.index).map(x=>x.food);
+ }).filter(x=>Number.isFinite(x.score));
+ // Keep a one-character query fast and avoid flooding the guide with the external vocabulary.
+ if(q.length<2)return local.sort((a,b)=>a.score-b.score||a.index-b.index).map(x=>x.food);
+ const direct=catalogIndexed.map(({food,fields},index)=>({food,index:index+FOODS.length,score:externalScore(q,fields,false)}));
+ // A direct match is more useful than thousands of approximate possibilities.
+ // Use the full fuzzy pass only when neither index has a good literal match.
+ const fuzzy=q.length>=4&&!local.some(x=>x.score<18)&&!direct.some(x=>x.score<18);
+ const external=(fuzzy?direct.map((r,i)=>({...r,score:Math.min(r.score,externalScore(q,catalogIndexed[i].fields,true))})):direct)
+  .filter(x=>Number.isFinite(x.score))
+  .map(x=>({...x,score:x.score<=1?x.score+.25:x.score+35}));
+ return [...local,...external].sort((a,b)=>a.score-b.score||a.index-b.index).map(x=>x.food);
 }
 // Remote search results are still fetched from OFF. Reorder only the returned page;
 // don't discard useful provider matches that are not in the local vocabulary.
