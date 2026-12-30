@@ -161,4 +161,6 @@ const EXPANDED_FOODS:Food[]=[
 ];
 
 // Keep the original pleasant guide ordering and append the expanded coverage.
-export const FOODS:Food[]=[...CORE_FOODS,...EXPANDED_FOODS];
+// Icon overrides are purely visual and do not affect the rule engine.
+const specificIcons:Record<string,string>={'Kiwi':'🥝','Sandía':'🍉','Melón':'🍈','Mandarina':'🍊','Piña':'🍍','Mango':'🥭','Aguacate':'🥑','Limón':'🍋','Lima':'🍋','Coco':'🥥','Pera':'🍐','Melocotón':'🍑','Cerezas':'🍒','Arándanos':'🫐','Frambuesas':'🍓','Pepino':'🥒','Pimiento':'🫑','Cebolla':'🧅','Ajo':'🧄','Patata':'🥔','Boniato':'🍠','Berenjena':'🍆','Brócoli':'🥦','Maíz':'🌽','Champiñón':'🍄','Pan de molde':'🍞'};
+export const FOODS:Food[]=[...CORE_FOODS,...EXPANDED_FOODS].map(f=>specificIcons[f.name]?{...f,icon:specificIcons[f.name]}:f);

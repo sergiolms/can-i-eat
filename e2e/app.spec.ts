@@ -234,3 +234,33 @@ test('catálogo ampliado: kiwi, búsqueda fuzzy y términos sin ficha',async({pa
  await page.getByRole('combobox',{name:'Categoría de alimentos'}).selectOption('Catálogo adicional');
  await expect(page.getByRole('region',{name:'Guía de alimentos'}).locator('.food-card').first()).toBeVisible();
 });
+
+test('motion respects accessibility and remains interactive when disabled',async({page})=>{
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.goto('./');
+ const art=page.locator('.food-illustration');
+ await expect(art).toBeVisible();
+ await expect(art).toHaveAttribute('aria-hidden','true');
+ expect(await art.locator('.fruit-leaf').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+ const finder=page.getByRole('combobox',{name:'Buscar alimento'});
+ await finder.fill('kiwwi');
+ await page.getByRole('option').first().click();
+ await expect(page.getByRole('heading',{name:'Kiwi',level:1})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Apto con precauciones',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Guardar',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Guardado',exact:true})).toHaveAttribute('aria-pressed','true');
+ const nav=page.getByRole('navigation',{name:'Navegación móvil'});
+ await nav.getByRole('button',{name:'Guardados',exact:true}).click();
+ await expect(nav).toHaveAttribute('data-active','saved');
+ await expect(nav.getByRole('button',{name:'Guardados',exact:true})).toHaveAttribute('aria-current','page');
+ await expect(page.getByRole('button',{name:/^Kiwi/})).toBeVisible();
+ await nav.getByRole('button',{name:'Inicio',exact:true}).click();
+ await expect(nav).toHaveAttribute('data-active','home');
+ await expect(finder).toHaveValue('kiwwi');
+ await expect(page.getByRole('button',{name:'Abrir cámara'})).toBeHidden();
+ await page.getByRole('button',{name:'Limpiar',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Abrir cámara'})).toBeVisible();
+ await page.getByRole('button',{name:'Introducir código manualmente'}).click();
+ await expect(page.getByRole('textbox',{name:'Código de barras'})).toBeVisible();
+ expect(await page.locator('.scanner-panel .input-row').evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+});
