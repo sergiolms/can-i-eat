@@ -2,7 +2,7 @@
 
 **Consulta alimentos, productos de supermercado y cartas de restaurante durante el embarazo.**
 
-[Aplicación web en GitHub Pages](https://sergiolms.github.io/Can-i-eat/)
+[Aplicación web en GitHub Pages](https://sergiolms.github.io/can-i-eat/)
 
 Una PWA en castellano con identidad propia, pensada para usar en el móvil. No necesita cuenta ni servidor de aplicación.
 
@@ -31,7 +31,7 @@ npm run test:e2e
 
 El build copia los modelos OCR y recursos PDF desde las dependencias, sin enviarlos a un servidor de análisis. El workflow verifica unidades, build y las pruebas de navegador antes de desplegar.
 
-Para activar Pages: **Settings → Pages → Build and deployment → Source: GitHub Actions**. El workflow se puede ejecutar manualmente desde Actions, y se ejecuta en cada push a main.
+Para evitar despliegues paralelos desde el código fuente, selecciona **Settings → Pages → Build and deployment → Source: GitHub Actions**. El workflow se puede ejecutar manualmente desde Actions, y se ejecuta en cada push a main.
 
 ## Datos y privacidad
 - [Open Food Facts](https://world.openfoodfacts.org/) (base ODbL, contenidos DbCL, imágenes CC BY-SA). Búsqueda mediante Search-a-licious, ficha por API v3. Consultas directas con caché IndexedDB y atribución. No se replica la base entera.

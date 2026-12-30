@@ -17,7 +17,7 @@ const rules:Rule[]=[
  {id:'dairy',match:/\b(leche|yogur|yogurt|nata|kefir)\b/,unless:/\b(leche cruda|leche no pasteurizada|leche en polvo|leche uht|leche pasteurizada|leche esterilizada|leche de (soja|almendra|avena))\b/,status:'check',title:'Tratamiento de los lácteos',detail:'Comprueba que los lácteos se han pasteurizado o esterilizado y respeta su conservación.',question:'¿Son pasteurizados o UHT?'},
  {id:'raw-egg',match:/\b(huevo crudo|huevos crudos|yema liquida|yema cruda|merengue crudo)\b/,status:'avoid',title:'Huevo crudo',detail:'Evita huevos crudos o insuficientemente cocinados.',question:'¿Puede servirse completamente cocinado?'},
  {id:'egg-sauce',match:/\b(mayonesa|mahonesa|alioli|salsa cesar|tiramisu|mousse|merengue|helado casero)\b/,status:'check',title:'Posible huevo crudo',detail:'Comprueba el uso de huevo pasteurizado, la cocción y la conservación; algunos postres también llevan alcohol.',question:'¿Está elaborado con huevo pasteurizado y sin alcohol?'},
- {id:'egg',match:/\b(huevos?|tortilla)\b/,unless:/\b(huevo cocido|huevo duro|huevos cocidos|huevo pasteurizado|huevo en polvo)\b/,status:'check',title:'Cocción del huevo',detail:'Confirma que está completamente cocinado o que se emplea huevo pasteurizado cuando corresponde.',question:'¿La clara y la yema están bien hechas?'},
+ {id:'egg',match:/\b(huevos?|tortilla)\b/,unless:/\b(huevo cocido|huevo duro|huevos cocidos|huevo (?:liquido )?pasteurizado|huevo en polvo)\b/,status:'check',title:'Cocción del huevo',detail:'Confirma que está completamente cocinado o que se emplea huevo pasteurizado cuando corresponde.',question:'¿La clara y la yema están bien hechas?'},
  {id:'sprouts',match:/\b(brotes crudos|germinados|brotes de soja|alfalfa cruda)\b/,status:'avoid',title:'Germinados crudos',detail:'Evita los brotes crudos.',question:'¿Se pueden retirar o servir completamente cocinados?'},
  {id:'produce',match:/\b(ensaladas?|lechuga|rucula|canónigos|canonigos|hojas crudas|verdura cruda|tomate fresco|fruta cortada|espinaca cruda)\b/,status:'check',title:'Verduras y frutas crudas',detail:'La higiene de los vegetales crudos importa. Si no se puede confirmar su lavado y desinfección, elige una opción cocinada.',question:'¿Se han lavado y desinfectado correctamente?'},
  {id:'tomato',match:/\btomate\b/,unless:/\b(confitura de tomate|mermelada de tomate|tomate frito|tomate cocinado|tomate asado|salsa de tomate|tomate en conserva)\b/,status:'check',title:'Preparación del tomate',detail:'Comprueba si se sirve crudo y, en tal caso, su higiene.',question:'¿El tomate está cocinado o correctamente lavado?'},
@@ -51,6 +51,10 @@ function sourceFinding(food:Food):Finding{return {id:'food',status:food.status,t
 export function searchFoods(query:string){const q=normalize(query);return FOODS.filter(f=>!q || [f.name,...f.aliases,f.category].some(s=>normalize(s).includes(q))).sort((a,b)=>Number(normalize(b.name)===q)-Number(normalize(a.name)===q))}
 function exactFood(text:string){const n=normalize(text);return FOODS.find(f=>[f.name,...f.aliases].some(x=>normalize(x)===n))}
 export function overall(findings:Finding[]):Status{return ORDER.find(s=>findings.some(f=>f.status===s))||'unknown'}
+function splitTraceIngredients(text:string){
+ const marker=/\b(?:puede(?:n)? contener(?: trazas de)?|trazas de|may contain(?: traces of)?)\b/i.exec(text);
+ return marker?{ingredients:text.slice(0,marker.index),traces:text.slice(marker.index+marker[0].length)}:{ingredients:text,traces:''};
+}
 function allergyFindings(text:string,profile:Profile,product?:Product):Finding[]{
  const t=normalize(text);const out:Finding[]=[];
  for(const cond of profile.conditions){
@@ -58,7 +62,7 @@ function allergyFindings(text:string,profile:Profile,product?:Product):Finding[]
   if(a){
    const label=allergyLabels[cond]||cond;
    const tagged=product?.allergens.some(x=>a.tags.includes(x.replace(/^en:/,'')))||false;
-   const trace=product?.traces.some(x=>a.tags.includes(x.replace(/^en:/,'')))||false;
+   const trace=(product?.traces.some(x=>a.tags.includes(x.replace(/^en:/,'')))||false)||(product? a.words.test(normalize(splitTraceIngredients(product.ingredients).traces)):false);
    const m=t.match(a.words);
    const negated=m && new RegExp('(?:sin|libre de) '+m[0]+'\\b').test(t);
    const verified=tagged;
@@ -77,13 +81,18 @@ export function analyze(text:string,profile:Profile,kind:'food'|'menu'|'product'
  const found:Finding[]=[];
  const exact=kind==='food'?exactFood(text):undefined;
  if(exact)found.push(sourceFinding(exact));
- const body=[text,product?.ingredients||'',...(product?.categories||[]).map(x=>x.replace(/^en:/,'').replace(/-/g,' '))].join('; ');
+ const allergyBody=[text,product?.ingredients||'',...(product?.categories||[]).map(x=>x.replace(/^en:/,'').replace(/-/g,' '))].join('; ');
+ const ingredientParts=splitTraceIngredients(product?.ingredients||'');
+ const body=[text,ingredientParts.ingredients].join('; ');
+ const spanishIngredients=product?.ingredientsLanguage==='es'||/\b(harina|azucar|huevo|mantequilla|aceite|leche|agua|sal)\b/.test(normalize(ingredientParts.ingredients));
+ const baked=kind==='product'&&!!product?.ingredients&&spanishIngredients&&/\b(magdalenas?|bizcochos?|galletas?|pan tostado|tostadas|pan integral|bollos?|madeleines|biscuits)\b/.test(normalize([text,...(product?.categories||[])].join(' ')))&&!/\b(relleno|rellena|crema|crudo|sin hornear|masa cruda)\b/.test(normalize(text));
  // Separate independent clauses to avoid treating preparation of one ingredient as preparation of another.
  const clauses=body.split(/[,;·\n]/).map(normalize).filter(Boolean);
  if(!exact || kind!=='food'){
   for(const rule of rules){
    const match=clauses.map(clause=>({clause,m:clause.match(rule.match)})).find(({clause,m})=>m&&!rule.unless?.test(clause));
    if(!match?.m)continue;
+   if(baked&&rule.id==='egg')continue;
    // A clearly expressed preparation attached to the matched ingredient can soften a
    // curado warning to a question, never to an unconditional green result.
    if(rule.id==='cured' && new RegExp(match.m[0]+' (?:bien )?(?:cocinado|cocida|cocido|horneado|horneada|rehogado|rehogada)\\b').test(match.clause)){
@@ -92,16 +101,18 @@ export function analyze(text:string,profile:Profile,kind:'food'|'menu'|'product'
   }
   if(!found.length){
     const simple=exactFood(text);
-    const ingredientText=normalize(product?.ingredients||'');
+    const ingredientText=normalize(ingredientParts.ingredients);
     const productSimple=kind==='product'&&ingredientText?FOODS.find(f=>f.status==='ok'&&[f.name,...f.aliases].some(x=>normalize(x)===ingredientText)):undefined;
-    if(productSimple)found.push({...sourceFinding(productSimple),detail:productSimple.detail+' Contrasta la lista del envase y conserva la preparación adecuada.'});
+    if(baked)found.push({id:'baked',status:'ok',title:'Producto de panadería o repostería horneado',detail:'Si es un producto horneado listo para comer, sin rellenos crudos ni ingredientes de riesgo añadidos posteriormente, puede ser compatible. Comprueba el envase real, la fecha y la conservación.',source:'aesan',question:'Confirma que es el producto horneado listo para consumir.'});
+    else if(productSimple)found.push({...sourceFinding(productSimple),detail:productSimple.detail+' Contrasta la lista del envase y conserva la preparación adecuada.'});
     else if(simple&&kind==='menu'&&simple.status==='ok')found.push({...sourceFinding(simple),detail:simple.detail+' Confirma los ingredientes no indicados en la carta.'});
     else if(simple&&kind==='menu'&&simple.status!=='ok')found.push(sourceFinding(simple));
     else found.push({id:'insufficient',status:'unknown',title:'No hay datos suficientes',detail:'No encontrar un riesgo explícito no demuestra que este alimento sea seguro. Hace falta confirmar ingredientes, higiene y preparación.',source:'aesan',question:kind==='menu'?'¿Qué ingredientes lleva y cómo se prepara?':undefined});
   }
  }
+ if(product?.ingredientsLanguage&&product.ingredientsLanguage!=='es')found.push({id:'language',status:'unknown',title:'Ingredientes en otro idioma',detail:'Parte del análisis utiliza reglas en español. Revisa la etiqueta en español antes de decidir.',source:'off'});
  if(product&&!product.ingredients.trim())found.push({id:'missing-ingredients',status:'unknown',title:'Falta la lista de ingredientes',detail:'El registro no contiene ingredientes legibles. Comprueba el envase antes de decidir.',source:'off'});
- return [...found,...allergyFindings(body,profile,product)];
+ return [...found,...allergyFindings(allergyBody,profile,product)];
 }
 export function splitMenu(text:string):string[]{
  const lines=text.replace(/\r/g,'').split(/\n+/).map(x=>x.replace(/^\s*[-•–]\s*/,'').replace(/\s+\d{1,3}(?:[.,]\d{1,2})?\s*(?:€|eur)\s*$/i,'').trim()).filter(x=>x.length>2 && /[a-záéíóúñ]/i.test(x) && !/^(?:entrantes|postres|bebidas|principales|carnes|pescados|menu|menú|alérgenos|alergenos|precio|carta|tapas|raciones|suplementos|iva incluido)\s*[:.]?$/i.test(x));

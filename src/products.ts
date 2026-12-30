@@ -1,15 +1,16 @@
 import type {Product} from './domain';
 import {cacheGet,cachePut} from './storage';
-const CONTACT='CanIEat/0.1 (https://github.com/sergiolms/Can-i-eat)';
-const FIELDS='code,product_name,product_name_es,brands,ingredients_text,ingredients_text_es,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_front_url,quantity,last_modified_t,nutriments';
+const CONTACT='CanIEat/0.1 (https://github.com/sergiolms/can-i-eat)';
+const FIELDS='code,product_name,product_name_es,brands,ingredients_text,ingredients_text_es,allergens_tags,traces_tags,categories_tags,image_front_small_url,image_front_url,quantity,last_modified_t,nutriments,lang';
 const WEEK=7*86400000;
 function str(v:unknown){return typeof v==='string'?v:''}
 function tags(v:unknown){return Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'):[]}
 function localized(v:unknown):string{if(typeof v==='string')return v;if(v&&typeof v==='object'&&!Array.isArray(v)){const obj=v as Record<string,unknown>;return str(obj.es)||str(obj.main)||str(obj.en)||Object.values(obj).find((x):x is string=>typeof x==='string')||''}return ''}
+function nutrient(v:unknown){return typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100&&(v===0||v>=0.0001)?Math.round(v*100)/100:undefined}
 function safeImage(v:unknown){const s=str(v);try{const u=new URL(s);return u.protocol==='https:'&&u.hostname.endsWith('openfoodfacts.org')?s:''}catch{return ''}}
 export function mapProduct(raw:Record<string,unknown>):Product{
  const n=raw.nutriments&&typeof raw.nutriments==='object'?raw.nutriments as Record<string,unknown>:{};
- return {code:str(raw.code)||str(raw._id)||str(raw.id),name:str(raw.product_name_es)||localized(raw.product_name)||'Producto sin nombre',brand:Array.isArray(raw.brands)?tags(raw.brands).map(x=>x.replace(/^xx:/,'')).join(', '):str(raw.brands),ingredients:str(raw.ingredients_text_es)||localized(raw.ingredients_text),allergens:tags(raw.allergens_tags),traces:tags(raw.traces_tags),categories:tags(raw.categories_tags),image:safeImage(raw.image_front_small_url)||safeImage(raw.image_front_url),quantity:str(raw.quantity),modified:typeof raw.last_modified_t==='number'?raw.last_modified_t:undefined,sugars:typeof n.sugars_100g==='number'?n.sugars_100g:undefined,carbohydrates:typeof n.carbohydrates_100g==='number'?n.carbohydrates_100g:undefined}
+ return {code:str(raw.code)||str(raw._id)||str(raw.id),name:str(raw.product_name_es)||localized(raw.product_name)||'Producto sin nombre',brand:Array.isArray(raw.brands)?tags(raw.brands).map(x=>x.replace(/^xx:/,'')).join(', '):str(raw.brands),ingredients:str(raw.ingredients_text_es)||localized(raw.ingredients_text),ingredientsLanguage:str(raw.ingredients_text_es)?'es':str(raw.lang)||undefined,allergens:tags(raw.allergens_tags),traces:tags(raw.traces_tags),categories:tags(raw.categories_tags),image:safeImage(raw.image_front_small_url)||safeImage(raw.image_front_url),quantity:str(raw.quantity),modified:typeof raw.last_modified_t==='number'?raw.last_modified_t:undefined,sugars:nutrient(n.sugars_100g),carbohydrates:nutrient(n.carbohydrates_100g)}
 }
 export function normalizeCode(input:string){const code=input.replace(/\s/g,'');return /^\d{8}$|^\d{12,14}$/.test(code)?code:null}
 async function request(url:string,signal?:AbortSignal):Promise<Record<string,unknown>>{

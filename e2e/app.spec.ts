@@ -75,3 +75,14 @@ test('guía sin conexión y diseño de escritorio',async({page,context})=>{
  await page.getByRole('button',{name:'Miel',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Compatible con precauciones',exact:true})).toBeVisible();
 });
+test('la cámara virtual abre el escáner y se libera al cerrar',async({page,context})=>{
+ await context.grantPermissions(['camera']);
+ await page.goto('./');
+ await page.getByRole('button',{name:'Supermercado',exact:true}).click();
+ await page.getByRole('button',{name:'Abrir cámara'}).click();
+ await page.waitForFunction(()=>{const video=document.querySelector('video');return !!video&&video.videoWidth>0&&video.readyState>=2},{timeout:20000});
+ await expect(page.getByRole('button',{name:'Cerrar cámara'})).toBeVisible();
+ await page.getByRole('button',{name:'Cerrar cámara'}).click();
+ await expect(page.getByRole('button',{name:'Abrir cámara'})).toBeVisible();
+ expect(await page.locator('video').evaluate(video=>(video as HTMLVideoElement).srcObject)).toBeNull();
+});
