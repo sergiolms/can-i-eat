@@ -1,8 +1,8 @@
 import type {SourceId, Status} from './domain';
 export type Food = {name:string;aliases:string[];category:string;icon:string;status:Status;detail:string;question?:string;source:SourceId;context?:string};
 function food(name:string, aliases:string[],category:string,icon:string,status:Status,detail:string,question?:string,source:SourceId='aesan',context?:string):Food{return {name,aliases,category,icon,status,detail,question,source,context}}
-const cooked='Cocínalo completamente y evita la contaminación cruzada. Si estás fuera, confirma la cocción y la conservación.';
-const fish='Cocínalo completamente. Varía las especies dentro de las recomendaciones de AESAN.';
+const cooked='Apto si se cocina por completo (más de 70 °C durante al menos dos minutos en el centro), sin partes crudas, y se evita la contaminación cruzada.';
+const fish='Apto si está completamente cocinado y bien conservado. Varía las especies de contenido bajo o medio en mercurio según AESAN.';
 const raw='Lava y desinfecta adecuadamente antes de comer crudo; si no puedes confirmar la higiene, elige una preparación cocinada.';
 const cheese='Comprueba que se ha elaborado con leche pasteurizada, conserva el producto correctamente y retira la corteza. Evita las presentaciones industriales loncheadas o ralladas según AESAN.';
 export const FOODS:Food[]=[
@@ -12,18 +12,18 @@ export const FOODS:Food[]=[
  food('Fresas',['fresa','frutos rojos'],'Fruta y verdura','🍓','ok',raw),
  food('Uvas',['uva'],'Fruta y verdura','🍇','ok',raw),
  food('Melón',['melon','sandia','sandía'],'Fruta y verdura','🍉','ok','Lava la corteza antes de cortar y refrigera las porciones cortadas.'),
- food('Tomate',['tomates'],'Fruta y verdura','🍅','check',raw,'¿Está bien lavado y desinfectado?'),
+ food('Tomate',['tomates'],'Fruta y verdura','🍅','ok',raw,'¿Está bien lavado y desinfectado?'),
  food('Ensalada',['lechuga','rucula','ensaladas'],'Fruta y verdura','🥗','check',raw,'¿Se ha lavado y desinfectado correctamente?'),
  food('Zanahoria',['zanahorias'],'Fruta y verdura','🥕','ok','Pélala, lávala y, si se sirve cruda, sigue las precauciones de higiene.'),
  food('Verduras cocidas',['verduras al vapor','verdura cocida','brocoli cocido','espinacas cocidas','menestra'],'Fruta y verdura','🥦','ok','Cocina bien y consume recién preparado o correctamente refrigerado y recalentado.'),
  food('Brotes crudos',['germinados crudos','brotes de soja','alfalfa cruda'],'Fruta y verdura','🌱','avoid','Evita los germinados crudos durante todo el embarazo.','¿Puedes pedirlo sin brotes?'),
  food('Fruta congelada',['verduras congeladas','frutas congeladas'],'Fruta y verdura','🫐','check','Lee la etiqueta: si indica cocinar antes de consumir, no la uses directamente en batidos o platos fríos.','¿Requiere cocción?'),
  food('Pollo',['pechuga de pollo','pollo asado','pollo a la plancha'],'Carnes y huevos','🍗','ok',cooked,'Pídelo bien hecho, sin partes crudas.'),
- food('Ternera',['filete de ternera','solomillo de ternera','entrecot','chuletón','chuleton'],'Carnes y huevos','🥩','check',cooked,'¿La carne está bien hecha en el centro?'),
- food('Hamburguesa',['hamburguesas','hamburguesa angus'],'Carnes y huevos','🍔','check',cooked+' Comprueba también salsas y guarnición.','¿La carne está completamente cocinada?'),
- food('Cerdo',['lomo de cerdo','secreto iberico','secreto de cerdo','costillas'],'Carnes y huevos','🥩','check',cooked,'¿Está completamente hecho?'),
- food('Pavo',['pavo asado','pechuga de pavo cocinada'],'Carnes y huevos','🍗','ok',cooked),
- food('Cordero',['cordero asado'],'Carnes y huevos','🍖','check',cooked,'¿Está completamente cocinado?'),
+ food('Ternera',['filete de ternera','solomillo de ternera','entrecot','chuletón','chuleton'],'Carnes y huevos','🥩','ok',cooked,'¿La carne está bien hecha en el centro?'),
+ food('Hamburguesa',['hamburguesas','hamburguesa angus'],'Carnes y huevos','🍔','ok',cooked+' Comprueba también salsas y guarnición.','¿La carne está completamente cocinada?'),
+ food('Cerdo',['lomo de cerdo','secreto iberico','secreto de cerdo','costillas'],'Carnes y huevos','🥩','ok',cooked,'¿Está completamente hecho?'),
+ food('Pavo',['pavo asado','pechuga de pavo cocinada'],'Carnes y huevos','🍗','ok',cooked,'Pídelo completamente hecho.'),
+ food('Cordero',['cordero asado'],'Carnes y huevos','🍖','ok',cooked,'¿Está completamente cocinado?'),
  food('Carpaccio',['steak tartar','tartar de ternera','carne cruda'],'Carnes y huevos','🥩','avoid','Evita la carne cruda o poco cocinada por el riesgo de infecciones.'),
  food('Jamón curado',['jamon serrano','jamon iberico','jamon curado','jamon de bellota'],'Carnes y huevos','🍖','avoid','Si no se ha confirmado inmunidad a toxoplasma, evita los curados crudos. Una cocción suficiente en el centro cambia la valoración.','¿Puede cocinarse completamente?'),
  food('Chorizo curado',['salchichon','salami','fuet','chorizo'],'Carnes y huevos','🍖','avoid','Evita el embutido curado servido crudo si no se ha confirmado inmunidad a toxoplasma.','¿Está totalmente cocinado?'),
@@ -33,9 +33,9 @@ export const FOODS:Food[]=[
  food('Mayonesa',['alioli','mahonesa','mayonesa casera','salsa cesar'],'Carnes y huevos','🥣','check','Comprueba que se usa huevo pasteurizado y se mantienen las condiciones de conservación. Evita las salsas caseras con huevo crudo.','¿Está hecha con huevo pasteurizado?'),
  food('Paté refrigerado',['pate fresco','pate refrigerado','foie fresco'],'Carnes y huevos','🥫','avoid','Evita los patés refrigerados durante el embarazo.'),
  food('Paté',['pate','foie'],'Carnes y huevos','🥫','check','No consumas patés refrigerados. Confirma la presentación y consulta al profesional sanitario si contiene hígado.','¿Es refrigerado o una conserva esterilizada?'),
- food('Salmón',['salmon','salmon a la plancha'],'Pescado y marisco','🐟','ok',fish,undefined,'mercury'),
- food('Merluza',['pescadilla','bacalao','dorada','lubina','lenguado'],'Pescado y marisco','🐟','ok',fish,undefined,'mercury'),
- food('Sardinas',['sardina','caballa','boqueron cocinado','anchoa cocinada'],'Pescado y marisco','🐟','ok',fish,undefined,'mercury'),
+ food('Salmón',['salmon','salmon a la plancha'],'Pescado y marisco','🐟','ok',fish,'¿Está completamente cocinado?','mercury'),
+ food('Merluza',['pescadilla','bacalao','dorada','lubina','lenguado'],'Pescado y marisco','🐟','ok',fish,'¿Está completamente cocinado?','mercury'),
+ food('Sardinas',['sardina','caballa','boqueron cocinado','anchoa cocinada'],'Pescado y marisco','🐟','ok',fish,'¿Están completamente cocinadas?','mercury'),
  food('Atún claro en conserva',['atun claro','atun en lata','atun en conserva','bonito del norte'],'Pescado y marisco','🥫','check','Comprueba la especie; evita atún rojo. Las especies de contenido bajo o medio pueden formar parte de un consumo variado de pescado.','¿Qué especie de atún es?', 'mercury'),
  food('Atún rojo',['atun rojo','thunnus thynnus'],'Pescado y marisco','🐟','avoid','Evita el atún rojo por su alto contenido en mercurio.',undefined,'mercury'),
  food('Pez espada',['emperador','pez espada'],'Pescado y marisco','🐟','avoid','Es una especie con alto contenido en mercurio. Evítala.',undefined,'mercury'),
@@ -44,9 +44,9 @@ export const FOODS:Food[]=[
  food('Pescado crudo',['sashimi','ceviche','tartar de salmon','tartar de atun'],'Pescado y marisco','🍣','avoid','Evita el pescado crudo durante el embarazo; la congelación no elimina todos los riesgos microbiológicos.','¿Hay una alternativa completamente cocinada?'),
  food('Sushi',['sushi vegetariano','sushi cocinado'],'Pescado y marisco','🍣','check','Depende del relleno, preparación e higiene. Evita pescado crudo y comprueba la contaminación cruzada.','¿Está completamente cocinado y preparado separado del pescado crudo?'),
  food('Salmón ahumado',['salmon ahumado','pescado ahumado','boquerones en vinagre','pescado marinado'],'Pescado y marisco','🐟','avoid','Evita el pescado ahumado refrigerado o marinado servido sin cocinar.'),
- food('Gambas',['gamba','langostinos','langostino','camarones','cigalas','langosta'],'Pescado y marisco','🦐','check','Se pueden tomar bien cocinadas, con cadena de frío adecuada.','¿Están bien cocinadas?'),
+ food('Gambas',['gamba','langostinos','langostino','camarones','cigalas','langosta'],'Pescado y marisco','🦐','ok','Se pueden tomar bien cocinadas, con cadena de frío adecuada.','¿Están bien cocinadas?'),
  food('Mejillones',['mejillon','almejas','almeja','ostras','ostra','berberechos'],'Pescado y marisco','🦪','check','Evita moluscos crudos; confirma que se han cocinado completamente.','¿Están completamente cocinados?'),
- food('Pulpo',['calamar','sepia','chipirones','choco'],'Pescado y marisco','🦑','check',fish,'¿Está completamente cocinado?','mercury'),
+ food('Pulpo',['calamar','sepia','chipirones','choco'],'Pescado y marisco','🦑','ok',fish,'¿Está completamente cocinado?','mercury'),
  food('Leche pasteurizada',['leche uht','leche esterilizada','leche sin lactosa pasteurizada'],'Lácteos','🥛','ok','Comprueba el tratamiento térmico y la caducidad; conserva siguiendo el envase.'),
  food('Leche',['leche de vaca','leche de cabra'],'Lácteos','🥛','check','Confirma que es pasteurizada o UHT. Evita la leche cruda.','¿Es pasteurizada o UHT?'),
  food('Leche cruda',['leche no pasteurizada'],'Lácteos','🥛','avoid','Evita consumir leche cruda durante el embarazo.'),
@@ -63,7 +63,7 @@ export const FOODS:Food[]=[
  food('Frutos secos',['almendras','nueces','avellanas','pistachos','anacardos'],'Otros','🌰','ok','Pueden formar parte de una alimentación variada si no hay alergia. Revisa ingredientes y posibles trazas.'),
  food('Miel',['miel de flores'],'Otros','🍯','ok','Comprueba el etiquetado y la conservación. La valoración general no sustituye las recomendaciones individuales.',undefined,'nhs'),
  food('Aceite de oliva',['aove','aceite de oliva virgen extra'],'Otros','🫒','ok','Usa de acuerdo con tus pautas habituales y conserva correctamente.'),
- food('Croquetas',['croqueta','croquetas de sepia'],'Platos preparados','🍽️','check','Confirma el relleno, los alérgenos y que están completamente cocinadas y calientes.','¿De qué son y se sirven recién hechas?'),
+ food('Croquetas',['croqueta'],'Platos preparados','🍽️','check','Confirma el relleno, los alérgenos y que están completamente cocinadas y calientes.','¿De qué son y se sirven recién hechas?'),
  food('Pizza',['pizza margarita','pizza de verduras'],'Platos preparados','🍕','check','Verifica ingredientes, tipo de queso y que se ha horneado completamente; evita añadir curados crudos después.','¿Qué lleva y qué ingredientes se añaden después de hornear?'),
  food('Paella',['arroz con marisco','arroz a banda'],'Platos preparados','🥘','check','Comprueba que la carne o marisco está completamente hecho y que no contiene especies de alto contenido en mercurio ni alcohol.','¿Qué pescado lleva? ¿Lo han preparado con vino?'),
  food('Sándwich envasado',['sandwich envasado','ensalada envasada lista para comer','bocadillo envasado'],'Platos preparados','🥪','avoid','AESAN aconseja evitar productos envasados listos para comer que contienen vegetales, huevos, carnes o pescado.'),

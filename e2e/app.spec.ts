@@ -74,7 +74,7 @@ test('guía sin conexión y diseño de escritorio',async({page,context})=>{
  await context.setOffline(true);
  await page.reload();
  await page.getByRole('button',{name:'Miel',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Compatible con precauciones',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Apto con precauciones',exact:true})).toBeVisible();
 });
 test('la cámara virtual abre el escáner y se libera al cerrar',async({page,context})=>{
  await context.grantPermissions(['camera']);
@@ -194,4 +194,23 @@ test('código y búsqueda de marca directamente desde el inicio',async({page,con
  await page.getByRole('button',{name:'Buscar productos «Marca test»'}).click();
  await expect(page.getByRole('searchbox',{name:'Producto o marca'})).toHaveValue('Marca test');
  await expect(page.getByRole('button',{name:/Queso de prueba/})).toBeVisible();
+});
+
+test('la carta distingue aptos con indicaciones, comprobación y evitar',async({page})=>{
+ await page.goto('./');
+ await page.getByRole('button',{name:'Escribir platos manualmente'}).click();
+ await page.locator('#menu-text').fill('Hamburguesa Angus\nCroquetas de sepia\nPollo a la plancha\nTabla de quesos\nEntrecot poco hecho\nEspecial de la casa');
+ await page.getByRole('button',{name:'Analizar 6 platos'}).click();
+ await expect(page.getByRole('button',{name:'3 Apto'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'1 Comprobar'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'1 Evitar'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'1 Sin datos'})).toBeVisible();
+ await page.getByRole('button',{name:'3 Apto'}).click();
+ const dish=page.locator('.dish').filter({hasText:'Hamburguesa Angus'});
+ await expect(dish.locator('.dish-quick-question')).toContainText('completamente hecho');
+ await expect(dish.locator('.dish-quick-question')).toBeVisible();
+ await dish.locator('summary').click();
+ await expect(dish.locator('.finding.ok')).toBeVisible();
+ await expect(dish.locator('.question')).toContainText('completamente hecho');
+ await expect(page.getByText('Entrecot poco hecho',{exact:true})).toBeHidden();
 });

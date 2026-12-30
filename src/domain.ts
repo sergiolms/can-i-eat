@@ -1,16 +1,17 @@
 export type Status = 'avoid' | 'check' | 'ok' | 'unknown';
-export type SourceId = 'aesan' | 'mercury' | 'allergens' | 'off' | 'nhs';
+export type SourceId = 'aesan' | 'mercury' | 'allergens' | 'off' | 'nhs' | 'lactose';
 export const SOURCES: Record<SourceId,{title:string;url:string;description:string}> = {
   aesan: {title:'AESAN · Alimentación durante el embarazo',url:'https://portal-public.aesan.gob.es/dam/jcr%3Ab3f8b893-2bf3-4a39-a7f5-1603cee0b4f8/embarazadas.pdf',description:'Guía de higiene y seguridad alimentaria, 2.ª edición (2024).'},
   mercury: {title:'AESAN · Mercurio en el pescado',url:'https://portal-public.aesan.gob.es/dam/AESAN/documentos/publicaciones/seguridad_alimentaria/RECOMENDACIONES_consumo_pescado_MERCURIO_AESAN_WEB.PDF',description:'Recomendaciones de consumo por especie.'},
   allergens: {title:'AESAN · Etiquetado y alérgenos',url:'https://eletiquetadocuentamucho.aesan.gob.es/alergias.html',description:'Información sobre sustancias que provocan alergias e intolerancias.'},
   nhs: {title:'NHS · Preguntas de alimentación durante el embarazo',url:'https://www.justonenorfolk.nhs.uk/media/4kua0cun/ew_healthy-pregnancy-for-web-24-july-2022-compressed.pdf#page=41',description:'Guía complementaria sobre alimentos como la miel.'},
+  lactose: {title:'NIDDK · Intolerancia a la lactosa',url:'https://www.niddk.nih.gov/health-information/informacion-de-la-salud/enfermedades-digestivas/intolerancia-lactosa/alimentos-dietas-nutricion',description:'Alimentos, etiquetado y tolerancia individual.'},
   off: {title:'Open Food Facts',url:'https://world.openfoodfacts.org/',description:'Base colaborativa de productos; coteja siempre la etiqueta física. ODbL.'}
 };
 export const STATUS: Record<Status,{label:string;short:string;description:string}> = {
   avoid:{label:'Mejor evitar',short:'Evitar',description:'Hay un riesgo identificado.'},
   check:{label:'Comprueba antes',short:'Comprobar',description:'Necesitamos confirmar ingredientes o preparación.'},
-  ok:{label:'Compatible con precauciones',short:'Compatible',description:'Sigue las condiciones y comprueba la etiqueta.'},
+  ok:{label:'Apto con precauciones',short:'Apto',description:'Puedes consumirlo si cumple las condiciones indicadas. Revisa los ingredientes y la preparación.'},
   unknown:{label:'Información insuficiente',short:'Sin datos',description:'No es posible valorar la seguridad con lo que sabemos.'}
 };
 export const ORDER:Status[] = ['avoid','check','unknown','ok'];
