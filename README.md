@@ -18,6 +18,10 @@ El motor de reglas de `src/engine.ts` y la guía de `src/foods.ts` se basan prin
 
 Esta aplicación es **orientativa y no está validada clínicamente**. La información de Open Food Facts es colaborativa y puede estar incompleta, desactualizada o equivocada. Confirma los datos con el envase real, restaurante y profesionales sanitarios. El OCR puede leer mal el texto. Las condiciones personales no sustituyen pautas clínicas; la fase del embarazo no modifica las recomendaciones generales.
 
+## Experiencia de usuario
+
+Interfaz mobile first, campos editables de 16 px para evitar el zoom de enfoque de iOS, navegación con retorno a la posición anterior y resultados expandibles. Consulta la [auditoría UI/UX](docs/UX-AUDIT.md).
+
 ## Desarrollo
 Requiere Node.js 22+.
 ```bash
