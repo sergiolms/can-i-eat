@@ -37,6 +37,7 @@ export function MenuPage({
     selection,
     setSelection,
     correctionNote,
+    readingNotice,
     suggestions,
     chosen,
     lines,
@@ -130,7 +131,11 @@ export function MenuPage({
           />
           <p className="upload-hint">
             <LockKeyhole size={15} />
-            Lectura local · Hasta 12 imágenes o PDF de 20 páginas.
+            Lectura en tu dispositivo · Hasta 12 imágenes o PDF de 20 páginas.
+          </p>
+          <p className="small">
+            La primera lectura de una foto descarga el modelo local; después puede funcionar sin
+            conexión.
           </p>
           {files.length > 0 && (
             <details className="file-details">
@@ -198,9 +203,14 @@ export function MenuPage({
                 <span>
                   {suggestions.length
                     ? suggestions.length + ' posibles correcciones'
-                    : 'Sin correcciones propuestas'}
+                    : 'Comprueba el texto con la carta'}
                 </span>
               </div>
+              {readingNotice && (
+                <p className="small" role="status">
+                  {readingNotice}
+                </p>
+              )}
               {suggestions.length > 0 && (
                 <>
                   <p className="small">

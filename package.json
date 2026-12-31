@@ -13,6 +13,7 @@
     "test:firebase": "npx -y firebase-tools@14.27.0 emulators:exec --only auth,firestore --project demo-can-i-eat \"vitest run tests/firestore.rules.test.ts && playwright test e2e/firebase.spec.ts\""
   },
   "dependencies": {
+    "@paddleocr/paddleocr-js": "0.4.2",
     "@tanstack/react-query": "^5.109.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/spa": "^1.0.0",
@@ -20,6 +21,7 @@
     "@zxing/library": "0.21.3",
     "firebase": "^13.5.1",
     "lucide-react": "^0.468.0",
+    "onnxruntime-web": "1.24.3",
     "pdfjs-dist": "^4.10.38",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

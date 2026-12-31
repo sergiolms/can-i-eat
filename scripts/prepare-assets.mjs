@@ -1,3 +1,5 @@
+import {preparePaddleAssets} from './prepare-paddle-assets.mjs';
+await preparePaddleAssets();
 import {mkdir,copyFile,cp} from 'node:fs/promises';
 const dir='public/ocr-assets';
 await mkdir(dir,{recursive:true});

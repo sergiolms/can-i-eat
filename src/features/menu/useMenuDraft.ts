@@ -10,7 +10,8 @@ export function useMenuDraft(onRead: () => void, onFinish: () => void) {
     [busy, setBusy] = useState(false);
   const [original, setOriginal] = useState<string | null>(null),
     [selection, setSelection] = useState<Record<string, boolean>>({}),
-    [correctionNote, setCorrectionNote] = useState('');
+    [correctionNote, setCorrectionNote] = useState(''),
+    [readingNotice, setReadingNotice] = useState('');
   const suggestions = useMemo(
     () => (original !== null ? suggestOcrCorrections(text) : []),
     [text, original]
@@ -38,10 +39,17 @@ export function useMenuDraft(onRead: () => void, onFinish: () => void) {
         c.signal
       );
       if (!c.signal.aborted) {
-        setOriginal(output);
+        setOriginal(output.text);
+        setReadingNotice(
+          output.needsReview
+            ? 'Algunas líneas eran difíciles de leer. Comprueba los ingredientes y la preparación con la carta.'
+            : output.usedFallback
+              ? 'Se ha usado el lector alternativo local. Revisa el texto con la carta.'
+              : ''
+        );
         setSelection({});
         setCorrectionNote('');
-        setText(cleanOcrText(output));
+        setText(cleanOcrText(output.text));
         onRead();
       }
     } catch (e) {
@@ -65,6 +73,7 @@ export function useMenuDraft(onRead: () => void, onFinish: () => void) {
   function clear() {
     setText('');
     setOriginal(null);
+    setReadingNotice('');
     setSelection({});
     setCorrectionNote('');
   }
@@ -87,6 +96,7 @@ export function useMenuDraft(onRead: () => void, onFinish: () => void) {
     selection,
     setSelection,
     correctionNote,
+    readingNotice,
     suggestions,
     chosen,
     lines,

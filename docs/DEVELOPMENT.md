@@ -11,11 +11,11 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-El build copia los modelos OCR y recursos PDF desde las dependencias, sin enviarlos a un servidor de análisis. El workflow verifica unidades, build y las pruebas de navegador antes de desplegar.
+El build copia los recursos Tesseract y PDF desde las dependencias y descarga los dos archivos ONNX oficiales PP-OCRv5 (detección móvil y reconocimiento latino) mediante curl. Comprueba SHA-256 antes de publicar; CI conserva los archivos verificados en caché. Los binarios no se versionan. PaddleOCR.js 0.4.2 y ONNX Runtime 1.24.3 están fijados: el adaptador habla con el worker empaquetado para evitar otra copia de OpenCV en el hilo de UI. El worker, los dos modelos y WASM se sirven desde la propia web en `paddle-ocr-v1/`; nunca se cargan al entrar en la app ni al leer un PDF con texto. El modelo ocupa aproximadamente 48 MiB sin compresión; la primera foto lo descarga y las siguientes reutilizan la caché del navegador. Se ejecuta en WASM de un hilo, sin requerir aislamiento COOP/COEP, y al terminar o cancelar se libera el worker. Tesseract local sigue disponible ante fallos o una lectura incierta. Para actualizar SDK, worker o modelos, cambiar juntos las versiones, hashes, nombre de directorio y caché del service worker, y ejecutar las pruebas de inferencia real. Los archivos/fotos de usuarios no se descargan ni se envían a ningún servidor de análisis. El workflow verifica unidades, build y las pruebas de navegador antes de desplegar.
 
 En Settings → Pages → Build and deployment → Source, selecciona GitHub Actions. El workflow se puede ejecutar manualmente desde Actions y se ejecuta en cada push a main.
 
-Stack: React, TanStack Query, TypeScript, Vite, ZXing, Tesseract.js, PDF.js, Vitest y Playwright.
+Stack: React, TanStack Query, TypeScript, Vite, ZXing, PaddleOCR.js, ONNX Runtime Web, Tesseract.js, PDF.js, Vitest y Playwright.
 
 
 ## Consultas y caché

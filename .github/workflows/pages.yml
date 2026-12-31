@@ -22,6 +22,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Cache pinned OCR models
+        uses: actions/cache@v4
+        with:
+          path: |
+            public/paddle-ocr-v1/PP-OCRv5_mobile_det_onnx_infer.tar
+            public/paddle-ocr-v1/latin_PP-OCRv5_mobile_rec_onnx_infer.tar
+            public/paddle-ocr-v1/ONNX-Runtime-ThirdPartyNotices.txt
+          key: paddle-ocr-${{ hashFiles('scripts/prepare-paddle-assets.mjs') }}
       - run: npm test
       - uses: actions/setup-java@v4
         with:
