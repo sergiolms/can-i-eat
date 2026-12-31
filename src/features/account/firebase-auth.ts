@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   initializeAuth,
+  getAuth,
   indexedDBLocalPersistence,
   browserLocalPersistence,
   browserSessionPersistence,
@@ -16,6 +17,7 @@ import {
   type User,
 } from 'firebase/auth';
 import { firebaseConfig, USE_FIREBASE_EMULATOR } from './firebase-config';
+import { isInstalledApp } from './auth-environment';
 export const firebaseApp = getApps().length
   ? getApp()
   : initializeApp(
@@ -23,9 +25,12 @@ export const firebaseApp = getApps().length
         ? { apiKey: 'demo-api-key', authDomain: 'localhost', projectId: 'demo-can-i-eat' }
         : firebaseConfig
     );
-// Restore persisted sessions without preloading the cross-origin Google Auth
-// iframe on mobile. Only explicit login/reauthentication needs the resolver.
-export const auth = initializeAuth(firebaseApp, {
+// Match the working Workout Tracker flow in installed apps: initialize the
+// official popup resolver before the user taps. Safari can lose the activation
+// if the cross-origin auth iframe is first initialized during that tap.
+// Normal browser guests keep the deferred resolver. No Firestore is loaded here.
+const warmPopup = !USE_FIREBASE_EMULATOR && isInstalledApp();
+export const auth = warmPopup ? getAuth(firebaseApp) : initializeAuth(firebaseApp, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
 });
 if (USE_FIREBASE_EMULATOR)
@@ -39,13 +44,16 @@ export function watchAuth(callback: (user: User | null) => void, onError: (error
   return onAuthStateChanged(auth, callback, onError);
 }
 export function googleSignIn() {
-  return signInWithPopup(auth, provider(), browserPopupRedirectResolver);
+  const google = provider();
+  // No await, import or persistence change before invoking the popup.
+  return warmPopup ? signInWithPopup(auth, google) : signInWithPopup(auth, google, browserPopupRedirectResolver);
 }
 export function googleSignOut() {
   return signOut(auth);
 }
 export function reauthenticate(user: User) {
-  return reauthenticateWithPopup(user, provider(), browserPopupRedirectResolver);
+  const google = provider();
+  return warmPopup ? reauthenticateWithPopup(user, google) : reauthenticateWithPopup(user, google, browserPopupRedirectResolver);
 }
 export function removeAuthUser(user: User) {
   return deleteUser(user);

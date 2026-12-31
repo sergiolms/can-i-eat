@@ -244,3 +244,18 @@ test('un módulo de lectura que falta ofrece actualizar sin mostrar el error de 
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
   await expectDishes(page,[/Jam[oó]n serrano/i,/At[uú]n rojo/i]);
 });
+
+test('en PWA iOS prepara Google Auth antes de la pulsación, sin contactar Firestore', async ({page,context,baseURL}) => {
+  const external=await guardLocalRequests(context,baseURL!);
+  await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
+  await page.goto('./');
+  const login=await openReadyGuestAccount(page);
+  if(!(await login.isVisible()))return; // guest build, no Firebase configured
+  await expect.poll(()=>external.some(origin=>origin==='https://apis.google.com' || origin.endsWith('.firebaseapp.com'))).toBe(true);
+  expect(external.every(origin=>!origin.includes('firestore.googleapis.com'))).toBe(true);
+  // Even when Auth cannot reach Google, consulting the guide is available.
+  await page.getByRole('button',{name:'Cerrar',exact:true}).click();
+  await page.getByRole('button',{name:'Guía',exact:true}).click();
+  await expect(page.getByRole('heading',{name:/Guía/i}).first()).toBeVisible();
+  expect(external.every(origin=>!origin.includes('firestore.googleapis.com'))).toBe(true);
+});

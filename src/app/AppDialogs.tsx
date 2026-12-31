@@ -71,7 +71,7 @@ export function AppDialogs({
             de tus preferencias, incluido el embarazo y las condiciones personales, favoritos e
             historial (incluido el texto de cartas analizadas). No se suben los archivos originales.
             Puedes desactivar la sincronización, borrar datos o eliminar tu cuenta desde el perfil.
-            No usamos Firebase Analytics.
+            La aplicación instalada puede preparar la conexión de Google para abrir el acceso sin retrasos. Esto no sincroniza datos. No usamos Firebase Analytics.
           </p>
           <button className="secondary full" onClick={() => setDialog('account')}>
             Gestionar cuenta y datos
