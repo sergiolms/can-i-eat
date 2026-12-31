@@ -2,7 +2,7 @@ import { ChevronDown, ExternalLink } from 'lucide-react';
 import { allergenName, type Product } from '../../shared/domain';
 export function ProductLabel({ product }: { product: Product }) {
   return (
-    <details className="panel product-detail" open>
+    <details className="panel product-detail">
       <summary>
         <h2>Información de la etiqueta</h2>
         <ChevronDown className="detail-chevron" size={20} />

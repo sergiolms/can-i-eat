@@ -136,12 +136,16 @@ export type Product = {
   cacheStale?: boolean;
   searchComplete?: boolean;
 };
+export type MenuReading = { original?: string; alternative?: string; uncertain?: boolean };
 export type Entry = {
   id: string;
   kind: 'food' | 'product' | 'menu';
   name: string;
   product?: Product;
   lines?: string[];
+  /** Alternative OCR readings, aligned with lines. Never treated as verified ingredients. */
+  menuReadings?: (MenuReading | null)[];
+  menuReadUncertain?: boolean;
   created: number;
 };
 export function normalize(t: string) {

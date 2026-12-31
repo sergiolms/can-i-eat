@@ -78,7 +78,7 @@ src/
     food-safety/        Motor determinista, catálogo, datos, fuzzy finder y valoraciones
     guide/             Guía y fila de alimento reutilizable
     products/          API OFF, consultas, IndexedDB, búsqueda, etiqueta y escáner
-    menu/              Lectura OCR/PDF, revisión, borrador y separación de platos
+    menu/              Lectura OCR/PDF, corrección local, separación de platos y ajuste opcional
     results/           Proyección y presentación de resultados, grupos y avisos
     profile/           Edición de preferencias
     saved/             Favoritos, historial y construcción de consultas
@@ -101,3 +101,7 @@ src/
 - La semántica de seguridad alimentaria, esquema de Firestore, claves de almacenamiento existentes,
   y navegación se mantienen. No hay migración de datos ni cambios de las variables de Actions.
 - Los tokens y estilos generales están en `app/styles`; el diálogo reutilizable y los estilos de perfil, cuenta y las pantallas revisadas viven junto a sus componentes. El diálogo tiene un cuerpo desplazable independiente de la cabecera y el pie, con un botón de envío asociado al formulario.
+
+## Lectura de cartas
+
+El OCR interpreta los platos y abre los resultados automáticamente. Se reparan errores visuales claros; las alternativas ambiguas y líneas de baja confianza se señalan por plato y nunca se usan para eliminar riesgos identificados. El ajuste opcional permite confirmar una lectura o editar, añadir y eliminar platos; la valoración, el historial y los favoritos se actualizan manteniendo la identidad de la consulta. No se guarda la imagen ni se usa IA remota. La confianza OCR no prueba que una carta esté completa.

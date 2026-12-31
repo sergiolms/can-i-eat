@@ -1,62 +1,61 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { splitMenu } from './parse';
-import { cleanOcrText, suggestOcrCorrections, applyOcrCorrections } from './ocr-cleanup';
-export function useMenuDraft(onRead: () => void, onFinish: () => void) {
+import { useEffect, useRef, useState } from 'react';
+import { interpretMenu } from './read-menu';
+import type { MenuReading } from '../../shared/domain';
+
+export type MenuInput = {
+  lines: string[];
+  readings?: (MenuReading | null)[];
+  uncertain?: boolean;
+};
+
+export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void, onFinish: () => void) {
   const controller = useRef<AbortController | null>(null);
-  const [text, setText] = useState(''),
-    [progress, setProgress] = useState(''),
-    [files, setFiles] = useState<string[]>([]),
-    [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
-  const [original, setOriginal] = useState<string | null>(null),
-    [selection, setSelection] = useState<Record<string, boolean>>({}),
-    [correctionNote, setCorrectionNote] = useState(''),
-    [readingNotice, setReadingNotice] = useState('');
-  const suggestions = useMemo(
-    () => (original !== null ? suggestOcrCorrections(text) : []),
-    [text, original]
-  );
-  const chosen = suggestions.filter((c) => selection[c.from] ?? c.likely);
-  const lines = useMemo(() => splitMenu(text), [text]);
+  const active = useRef(visible);
+  active.current = visible;
+  const [progress, setProgress] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (!visible) {
+      if (controller.current) {
+        controller.current.abort();
+        controller.current = null;
+        onFinish();
+      }
+      setBusy(false);
+      setProgress('');
+    }
+  }, [visible]);
+
   async function readFiles(list: FileList | File[] | null) {
-    if (!list?.length) return;
-    const fs = Array.from(list);
+    if (!list?.length || !visible) return;
+    const files = Array.from(list);
     controller.current?.abort();
     const c = new AbortController();
     controller.current = c;
-    setFiles(fs.map((f) => f.name));
     setBusy(true);
     setError('');
-    setProgress('Preparando archivos…');
+    setProgress('Preparando carta…');
     try {
       const { extractMenu } = await import('./ocr');
       const output = await extractMenu(
-        fs,
+        files,
         (message) => {
           if (controller.current === c && !c.signal.aborted) setProgress(message);
         },
         c.signal
       );
-      if (!c.signal.aborted) {
-        setOriginal(output.text);
-        setReadingNotice(
-          output.needsReview
-            ? 'Algunas líneas eran difíciles de leer. Comprueba los ingredientes y la preparación con la carta.'
-            : output.usedFallback
-              ? 'Se ha usado el lector alternativo local. Revisa el texto con la carta.'
-              : ''
-        );
-        setSelection({});
-        setCorrectionNote('');
-        setText(cleanOcrText(output.text));
-        onRead();
-      }
+      if (c.signal.aborted || controller.current !== c || !active.current) return;
+      const menu = interpretMenu(output.text, output.uncertainTexts);
+      if (!menu.lines.length) throw Error('No hemos encontrado platos. Prueba con otra foto.');
+      onRead({ ...menu, uncertain: output.needsReview && !menu.readings.some(r => r?.uncertain) });
     } catch (e) {
-      if (!c.signal.aborted)
-        setError(e instanceof Error ? e.message : 'No se pudo leer el archivo.');
+      if (!c.signal.aborted && controller.current === c)
+        setError(e instanceof Error ? e.message : 'No se pudo leer la carta.');
     } finally {
       if (controller.current === c) {
+        controller.current = null;
         setBusy(false);
         setProgress('');
         onFinish();
@@ -66,44 +65,11 @@ export function useMenuDraft(onRead: () => void, onFinish: () => void) {
 
   function cancel() {
     controller.current?.abort();
+    controller.current = null;
     setBusy(false);
     setProgress('');
-    setError('Lectura cancelada.');
+    setError('');
+    onFinish();
   }
-  function clear() {
-    setText('');
-    setOriginal(null);
-    setReadingNotice('');
-    setSelection({});
-    setCorrectionNote('');
-  }
-  function edit(value: string) {
-    setText(value);
-    setCorrectionNote('');
-  }
-  function applyCorrections() {
-    setText(applyOcrCorrections(text, chosen));
-    setSelection({});
-    setCorrectionNote(chosen.length + ' correcciones aplicadas.');
-  }
-  return {
-    text,
-    progress,
-    files,
-    error,
-    busy,
-    original,
-    selection,
-    setSelection,
-    correctionNote,
-    readingNotice,
-    suggestions,
-    chosen,
-    lines,
-    readFiles,
-    cancel,
-    clear,
-    edit,
-    applyCorrections,
-  };
+  return { progress, error, busy, readFiles, cancel };
 }

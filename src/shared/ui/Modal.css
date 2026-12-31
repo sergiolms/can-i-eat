@@ -10,7 +10,7 @@
   margin: auto 0 0;
   border-radius: 25px 25px 0 0;
   overflow: hidden;
-  box-shadow: 0 -12px 70px #112c2430;
+  box-shadow: 0 -12px 70px #3d254330;
 }
 .modal[open] {
   display: flex;
@@ -18,7 +18,7 @@
   animation: sheet-in .25s var(--ease) both;
 }
 .modal::backdrop {
-  background: #19382d73;
+  background: #3d254369;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: backdrop-in .22s ease both;
@@ -42,7 +42,7 @@
   padding: 16px 20px calc(20px + env(safe-area-inset-bottom));
   scroll-padding: 14px;
   scrollbar-width: thin;
-  scrollbar-color: #b6c4b5 transparent;
+  scrollbar-color: #c9b8cf transparent;
 }
 .modal:has(.modal-footer) .modal-body { padding-bottom: 20px; }
 .modal-body > p { margin: 0 0 14px; font-size: .94rem; }

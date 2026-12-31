@@ -109,6 +109,15 @@ export function validEntries(value: unknown): value is Entry[] {
         (!Array.isArray(e.lines) || !e.lines.every((x: unknown) => typeof x === 'string'))
       )
         return false;
+      if (e.menuReadUncertain !== undefined && (e.kind !== 'menu' || typeof e.menuReadUncertain !== 'boolean')) return false;
+      if (e.menuReadings !== undefined && (
+        e.kind !== 'menu' || !Array.isArray(e.menuReadings) || e.menuReadings.length !== e.lines?.length ||
+        !e.menuReadings.every((reading: unknown) => reading === null || (
+          typeof reading === 'object' && reading !== null &&
+          Object.keys(reading).every(k => ['original', 'alternative', 'uncertain'].includes(k)) &&
+          Object.entries(reading).every(([k,v]) => typeof v === (k === 'uncertain' ? 'boolean' : 'string'))
+        ))
+      )) return false;
       if (e.kind === 'product' && !e.product) return false;
       if (e.product !== undefined) {
         const p = e.product;

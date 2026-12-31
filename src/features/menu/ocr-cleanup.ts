@@ -33,7 +33,7 @@ function add(s: string) {
     dictionary.set(key, forms);
   }
 }
-// Defer the dictionary and contextual index until an OCR review is actually needed.
+// Defer the dictionary and contextual index until a menu is read.
 let initialized = false;
 function ensureDictionary() {
   if (initialized) return;
@@ -41,6 +41,7 @@ function ensureDictionary() {
     add(f.name);
     for (const alias of f.aliases) add(alias);
   }
+  add('mollet mollets molletes mollete partidas partida entrantes para compartir arroces bocadillos hamburguesas sugerencias del dia temporada carnes pescados postres');
   add(
     'crudo cruda crudos crudas cocido cocida cocidos cocidas cocinado cocinada asado asada asados asadas ahumado ahumada ahumados ahumadas pasteurizado pasteurizada pasteurizados pasteurizadas curado curada curados curadas fresco fresca frescos frescas frito frita fritos fritas plancha horno hervido vapor reducción salsa sin con de del al a la las los un una y o en para por sobre entre más bien poco hecho hecha punto tipo estilo casa menú carta plato platos entrante entrantes principal postre postres bebidas ración raciones tapa tapas guarnición acompañamiento precio euros ibérico ibérica serrano serrana casero casera caseros caseras especial especialidad selección mezcla tierno tierna caliente frío fría escabeche marinado marinada gratinado gratinada confitado confitada caramelizado caramelizada crujiente picante suave fundido fundida relleno rellena cortado cortada loncheado loncheada rallado rallada natural ecológico ecológica vegetales verduras hortalizas ensalada espinacas patatas patata sepia calamar calamares gambas gamba jamón salmón atún pollo queso huevo huevos leche tomate tomates vino alcohol anis aceite aceitunas aguacate'
   );
@@ -82,6 +83,12 @@ function candidate(
   context: ReadonlySet<string> = new Set()
 ): { to: string; likely: boolean } | undefined {
   const key = fold(token);
+  const common: Record<string, string> = {
+    cebolia: 'cebolla', berenena: 'berenjena', berengena: 'berenjena',
+    ahumdao: 'ahumado', pasteurziado: 'pasteurizado', pasteurziada: 'pasteurizada',
+    cocindo: 'cocinado', serrnao: 'serrano',
+  };
+  if (common[key]) return { to: caseLike(token, common[key]), likely: true };
   if (key.length < 3 || key.length > 32 || /^\d+$/.test(key) || dictionary.has(key)) return;
   // Common visual OCR confusions, not a general language model. Only unambiguous candidates.
   const variants = new Set<string>();

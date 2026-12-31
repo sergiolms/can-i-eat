@@ -1,4 +1,4 @@
-import {test, expect} from './fixtures';
+import {test, expect, enterMenu, expectDishes} from './fixtures';
 import {fileURLToPath} from 'node:url';
 const fixture=(name:string)=>fileURLToPath(new URL('./fixtures/'+name,import.meta.url));
 test('guía, perfil, favoritos e historial persisten',async({page})=>{
@@ -50,27 +50,35 @@ test.describe('productos con API simulada',()=>{
   await expect(page.getByRole('heading',{name:'Queso de prueba',exact:true})).toBeVisible({timeout:25_000});
  });
 });
-test('carta manual, PDF y OCR de imagen',async({page})=>{
+test('carta: resultados inmediatos, edición opcional, historial y favoritos',async({page})=>{
  await page.goto('./');
  await page.getByRole('button',{name:/^Leer carta/}).click();
- await page.locator('#menu-text').fill('Atún rojo\nQueso frito con confitura de tomate\nEspecial de la casa');
- await page.getByRole('button',{name:'Analizar 3 platos'}).click();
- await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();
- await page.getByRole('radio',{name:'1 Sin datos'}).click();
- await expect(page.getByText('Especial de la casa',{exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Volver',exact:true}).click();
  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.pdf'));
- await expect(page.locator('#menu-text')).toHaveValue(/Queso fresco[\s\S]*Solomillo con vino/,{timeout:30_000});
- await expect(page.getByText('Ver texto original',{exact:true})).toBeVisible();
- await page.locator('#menu-text').fill('Jam0n serran0\nP0llo asado');
- await expect(page.getByRole('checkbox',{name:/Jam0n/})).toBeChecked();
- await page.getByRole('button',{name:/Aplicar .* correcciones/}).click();
- await expect(page.locator('#menu-text')).toHaveValue(/Jamón serrano[\s\S]*Pollo asado/);
- await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
- await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/,{timeout:90_000});
- await page.locator('#menu-text').fill('');
- await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('scanned-menu.pdf'));
- await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/,{timeout:90_000});
+ await expectDishes(page,['Queso fresco','Solomillo con vino']);
+ await expect(page.getByRole('button',{name:'Reajustar carta'})).toBeVisible();
+ await expect(page.getByRole('dialog')).toHaveCount(0);
+ await page.getByRole('button',{name:'Guardar',exact:true}).click();
+ await page.getByRole('button',{name:'Reajustar carta'}).click();
+ const edit=page.getByRole('dialog',{name:'Reajustar carta'});
+ await edit.getByRole('textbox',{name:'Plato 1',exact:true}).fill('Atún rojo');
+ await edit.getByRole('button',{name:'Añadir plato',exact:true}).click();
+ await edit.getByRole('textbox',{name:'Plato 5',exact:true}).fill('Pollo asado');
+ await edit.getByRole('button',{name:'Eliminar plato 2',exact:true}).click();
+ await edit.getByRole('button',{name:'Actualizar resultados'}).click();
+ await expectDishes(page,['Atún rojo','Pollo asado','Solomillo con vino']);
+ await expect(page.getByRole('heading',{name:'Queso fresco',exact:true})).toHaveCount(0);
+ await page.getByRole('button',{name:'Reajustar carta'}).click();
+ await edit.getByRole('textbox',{name:'Plato 1',exact:true}).fill('Otro');
+ await edit.getByRole('button',{name:'Cerrar'}).click();
+ await expectDishes(page,['Atún rojo','Pollo asado']);
+ await page.reload();
+ await page.getByRole('button',{name:'Guardados',exact:true}).click();
+ await page.getByRole('button',{name:/^Carta ·/}).click();
+ await expectDishes(page,['Atún rojo','Pollo asado']);
+ await page.getByRole('button',{name:'Volver'}).click();
+ await page.getByRole('button',{name:/Historial/}).click();
+ await page.getByRole('button',{name:/^Carta ·/}).click();
+ await expectDishes(page,['Atún rojo','Pollo asado']);
 });
 test('guía sin conexión y diseño de escritorio',async({page,context})=>{
  await page.setViewportSize({width:1280,height:900});
@@ -112,21 +120,17 @@ test('navegación móvil: conserva búsqueda, posición y borrador; atrás del n
  await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThanOrEqual(Math.max(0,y-25));
  await page.getByRole('button',{name:'Inicio',exact:true}).click();
  await page.getByRole('button',{name:/^Leer carta/}).click();
- await page.locator('#menu-text').fill('Atún rojo\nMiel\nEspecial de la casa');
- await page.getByRole('button',{name:'Inicio',exact:true}).click();
- await page.getByRole('button',{name:'Inicio',exact:true}).click();
- await page.getByRole('button',{name:/^Leer carta/}).click();
- await expect(page.locator('#menu-text')).toHaveValue('Atún rojo\nMiel\nEspecial de la casa');
- await page.getByRole('button',{name:'Analizar 3 platos'}).click();
+ await enterMenu(page,['Atún rojo','Miel','Especial de la casa']);
  const dish=page.locator('.dish').filter({hasText:'Atún rojo'});
- await expect(dish.locator('summary')).toBeVisible();
+ await expect(dish.locator(':scope > summary')).toBeVisible();
  await expect(dish).not.toHaveAttribute('open','');
- await dish.locator('summary').click();
+ await dish.locator(':scope > summary').click();
  await expect(dish.locator('.source-link').first()).toBeVisible();
  await page.getByRole('radio',{name:'1 Sin datos'}).click();
  await expect(page.getByRole('radio',{name:'1 Sin datos'})).toBeChecked();
  await expect(page.getByText('Especial de la casa',{exact:true})).toBeVisible();
- await page.goBack();await expect(page.locator('#menu-text')).toHaveValue('Atún rojo\nMiel\nEspecial de la casa');
+ await page.goBack();await expect(page.getByRole('heading',{name:'Leer carta'})).toBeVisible();
+ await page.goForward();await expectDishes(page,['Atún rojo','Miel','Especial de la casa']);
 });
 
 test('mobile-first: controles de 16px, zoom accesible, paneles sin desbordamiento',async({page})=>{
@@ -146,6 +150,7 @@ test('mobile-first: controles de 16px, zoom accesible, paneles sin desbordamient
  await expect(page.getByRole('searchbox',{name:'Producto o marca'})).toBeVisible();await checkFields();await noOverflow();
  await page.getByRole('button',{name:'Inicio',exact:true}).click();
  await page.getByRole('button',{name:/^Leer carta/}).click();await checkFields();await noOverflow();
+ await page.getByRole('button',{name:'Introducir platos a mano'}).click();await checkFields();await noOverflow();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.getByRole('button',{name:'Configurar perfil'}).click();
  await expect(page.getByRole('button',{name:'Cerrar',exact:true})).toBeFocused();
  await checkFields();await page.getByRole('radio',{name:'Fecha prevista',exact:true}).click();await checkFields();await noOverflow();
@@ -180,8 +185,7 @@ test('inicio centrado en acciones: escáner, carta y fuzzy finder explícito',as
  await page.getByRole('button',{name:'Volver',exact:true}).click();await finder.fill('');
  await page.getByRole('button',{name:/^Leer carta/}).click();
  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.pdf'));
- await expect(page.getByRole('heading',{name:'Analizar una carta'})).toBeVisible();
- await expect(page.locator('#menu-text')).toHaveValue(/Queso fresco[\s\S]*Solomillo con vino/,{timeout:30_000});
+ await expectDishes(page,['Queso fresco','Solomillo con vino']);
  await page.getByRole('button',{name:'Inicio',exact:true}).click();
  await page.getByRole('button',{name:'Guía',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Guía de alimentos',level:1})).toBeVisible();
@@ -207,8 +211,7 @@ test('código y búsqueda de marca directamente desde el inicio',async({page,con
 test('la carta distingue aptos con indicaciones, comprobación y evitar',async({page})=>{
  await page.goto('./');
  await page.getByRole('button',{name:/^Leer carta/}).click();
- await page.locator('#menu-text').fill('Hamburguesa Angus\nCroquetas de sepia\nPollo a la plancha\nTabla de quesos\nEntrecot poco hecho\nEspecial de la casa');
- await page.getByRole('button',{name:'Analizar 6 platos'}).click();
+ await enterMenu(page,['Hamburguesa Angus','Croquetas de sepia','Pollo a la plancha','Tabla de quesos','Entrecot poco hecho','Especial de la casa']);
  await expect(page.getByRole('radio',{name:'3 Apto'})).toBeVisible();
  await expect(page.getByRole('img',{name:/3 Apto/})).toBeVisible();
  const proportions=await page.locator('.distribution-bar').evaluate(el=>[...el.children].map(c=>c.getBoundingClientRect().width));
@@ -220,9 +223,9 @@ test('la carta distingue aptos con indicaciones, comprobación y evitar',async({
  const dish=page.locator('.dish').filter({hasText:'Hamburguesa Angus'});
  await expect(dish.locator('.dish-quick-question')).toContainText('completamente hecho');
  await expect(dish.locator('.dish-quick-question')).toBeVisible();
- await dish.locator('summary').click();
- await expect(dish.locator('.finding.ok')).toBeVisible();
- await expect(dish.locator('.question')).toContainText('completamente hecho');
+ await dish.locator(':scope > summary').click();
+ await expect(dish.locator('.dish-details')).toBeVisible();
+ await expect(dish.locator('.dish-details > p')).toContainText('completamente cocinado');
  await expect(page.getByText('Entrecot poco hecho',{exact:true})).toBeHidden();
 });
 
@@ -366,7 +369,7 @@ test('modo invitado: la app funciona aunque Google y Firebase no estén disponib
  await page.getByRole('button',{name:'Guardados',exact:true}).click();await expect(page.getByRole('button',{name:/^Miel/})).toBeVisible();
  await page.getByRole('button',{name:'Configurar perfil'}).click();await page.getByRole('button',{name:'Cuenta y datos'}).click();await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByRole('button',{name:'Preferencias',exact:true}).click();await page.getByPlaceholder('Tu nombre').fill('Invitado sin Google');await page.getByRole('button',{name:'Guardar preferencias'}).click();
  await page.reload();await page.getByRole('button',{name:'Configurar perfil'}).click();await expect(page.getByPlaceholder('Tu nombre')).toHaveValue('Invitado sin Google');await page.getByRole('button',{name:'Cuenta y datos'}).click();await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
- await page.getByRole('button',{name:'Inicio',exact:true}).click();await page.getByRole('button',{name:/^Leer carta/}).click();await page.locator('#menu-text').fill('Miel\nAtún rojo');await page.getByRole('button',{name:'Analizar 2 platos'}).click();await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();expect(popups).toBe(0);expect(firestoreRequests).toEqual([]);
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();await page.getByRole('button',{name:/^Leer carta/}).click();await enterMenu(page,['Miel','Atún rojo']);await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();expect(popups).toBe(0);expect(firestoreRequests).toEqual([]);
 });
 
 // Regression for iOS-sized screens: checkboxes used to stack above their labels
@@ -439,8 +442,7 @@ test('listas y carta: explicaciones con espacio y filtros compactos en 320 px',a
  await finder.fill('');
  await expect(page.locator('.home-page .food-illustration')).toBeVisible();
  await page.getByRole('button',{name:/^Leer carta/}).click();
- await page.locator('#menu-text').fill('Jamón serrano\nPollo asado\nEspecial de la casa\nQueso fresco');
- await page.getByRole('button',{name:'Analizar 4 platos'}).click();
+ await enterMenu(page,['Jamón serrano','Pollo asado','Especial de la casa','Queso fresco']);
  const filters=page.locator('.counts').locator('label');await expect(filters).toHaveCount(5);
  const tops=await filters.evaluateAll(rows=>rows.map(r=>Math.round(r.getBoundingClientRect().top)));
  expect(new Set(tops).size).toBe(1);

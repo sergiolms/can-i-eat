@@ -1,4 +1,4 @@
-import { Check, Leaf, Settings2 } from 'lucide-react';
+import { Check, HeartPulse, Settings2 } from 'lucide-react';
 import { stage, type Profile } from '../shared/domain';
 import type { Account } from '../features/account';
 import { Navigation } from './Navigation';
@@ -22,7 +22,7 @@ export function Header({
       <div className="header-inner">
         <button className="brand" onClick={() => navigate('home')} aria-label="Can I Eat? Inicio">
           <span className="brand-icon">
-            <Leaf size={24} />
+            <HeartPulse size={24} />
             <Check size={16} className="brand-check" />
           </span>
           <span>

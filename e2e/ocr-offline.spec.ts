@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, expectDishes, enterMenu } from './fixtures';
 import { fileURLToPath } from 'node:url';
 const photo = fileURLToPath(new URL('./fixtures/menu.png', import.meta.url));
 test('OCR avanzado funciona sin conexión después de la primera lectura', async ({
@@ -13,9 +13,7 @@ test('OCR avanzado funciona sin conexión después de la primera lectura', async
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await page.getByRole('button', { name: /^Leer carta/ }).click();
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(photo);
-  await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/, {
-    timeout: 100_000,
-  });
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
   await expect
     .poll(async () =>
       page.evaluate(
@@ -27,8 +25,6 @@ test('OCR avanzado funciona sin conexión después de la primera lectura', async
   await page.reload();
   await page.getByRole('button', { name: /^Leer carta/ }).click();
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(photo);
-  await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/, {
-    timeout: 90_000,
-  });
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
   expect(fallback).toEqual([]);
 });

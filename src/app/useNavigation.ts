@@ -73,6 +73,15 @@ export function useNavigation() {
     window.history.pushState({ cie: true, tab: old.tab, id: key }, '');
     setEntry(e);
   }
+  function replace(e: Entry) {
+    const current = route.current;
+    if (current.entry?.id !== e.id) return;
+    // Update every browser-history reference to this consultation.
+    for (const [key, value] of opened.current)
+      if (value.id === e.id) opened.current.set(key, e);
+    route.current = { ...current, entry: e };
+    setEntry(e);
+  }
   function goBack() {
     if (window.history.state?.cie && window.history.state?.id) {
       window.history.back();
@@ -94,5 +103,5 @@ export function useNavigation() {
     route.current = { tab: 'home', entry: null };
     window.history.replaceState({ cie: true, tab: 'home' }, '');
   }
-  return { tab, entry, activeTab, visited, resetVersion, navigate, open, goBack, resetNavigation };
+  return { tab, entry, activeTab, visited, resetVersion, navigate, open, replace, goBack, resetNavigation };
 }

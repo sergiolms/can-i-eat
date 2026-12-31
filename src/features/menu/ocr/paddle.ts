@@ -128,10 +128,10 @@ export class PaddleReader {
     try {
       if (this.signal.aborted) throw abortError();
       if (!this.initialized) {
-        onProgress('Preparando el lector local avanzado…');
+        onProgress('Preparando lectura…');
         await this.initialize();
       }
-      onProgress(label + ' · lector avanzado');
+      onProgress(label);
       canvas = await prepareImage(input, false);
       if (this.signal.aborted) throw abortError();
       bitmap = await createImageBitmap(canvas);
@@ -144,7 +144,7 @@ export class PaddleReader {
       );
       if (!result) throw Error('Sin resultado OCR');
       const text = orderOcrLines(result.items, result.image.width);
-      return { text, uncertain: needsFallback(result.items, result.metrics.detectedBoxes) };
+      return { text, uncertain: needsFallback(result.items, result.metrics.detectedBoxes), uncertainTexts: result.items.filter(l => !Number.isFinite(l.score) || l.score < 0.65).map(l => l.text) };
     } finally {
       bitmap?.close();
       if (canvas) {

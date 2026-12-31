@@ -1,5 +1,34 @@
-import { ORDER, type Entry, type Finding, type Profile, type Status } from '../../shared/domain';
+import { ORDER, type Entry, type Finding, type MenuReading, type Profile, type Status } from '../../shared/domain';
 import { analyze, overall } from '../food-safety';
+// A spelling repair may add information but never erase a known risk from the
+// printed reading. A speculative alternative is evidence to check, not fact.
+export function assessMenuDish(name: string, profile: Profile, reading?: MenuReading | null): Finding[] {
+  const findings = [...analyze(name, profile, 'menu')];
+  const specificRisk = (f: Finding) => (f.status === 'avoid' || f.status === 'check') &&
+    !['unknown', 'catalog-only'].includes(f.id);
+  if (reading?.original) {
+    for (const f of analyze(reading.original, profile, 'menu').filter(specificRisk)) {
+      const index = findings.findIndex(current => current.id === f.id);
+      if (index < 0) findings.push(f);
+      else if (ORDER.indexOf(f.status) < ORDER.indexOf(findings[index].status)) findings[index] = f;
+    }
+  }
+  if (reading?.alternative) {
+    const possible = analyze(reading.alternative, profile, 'menu').find(f => specificRisk(f) &&
+      !findings.some(current => current.id === f.id && ORDER.indexOf(current.status) <= ORDER.indexOf(f.status)));
+    if (possible) findings.push({
+      id: 'ocr-uncertain', status: 'check', title: 'Ingrediente por confirmar',
+      detail: 'La carta podría indicar «' + reading.alternative + '». ' + possible.detail,
+      question: possible.question || '¿Puedes confirmar los ingredientes?', source: possible.source,
+    });
+  }
+  if (reading?.uncertain && !findings.some(f => f.id === 'ocr-uncertain')) findings.push({
+    id: 'ocr-uncertain', status: 'check', title: 'Lectura por confirmar',
+    detail: 'No se ha podido leer con suficiente nitidez una parte de este plato.',
+    question: '¿Puedes confirmar el nombre y los ingredientes?', source: 'aesan',
+  });
+  return findings;
+}
 export type AssessedDish = { name: string; index: number; findings: Finding[]; status: Status };
 export function assessEntry(entry: Entry, profile: Profile) {
   const groups: Record<Status, AssessedDish[]> = { avoid: [], check: [], unknown: [], ok: [] };
@@ -8,7 +37,7 @@ export function assessEntry(entry: Entry, profile: Profile) {
     entry.kind === 'menu' ? [] : analyze(entry.name, profile, entry.kind, entry.product);
   if (entry.kind === 'menu') {
     for (const [index, name] of (entry.lines || []).entries()) {
-      const findings = analyze(name, profile, 'menu'),
+      const findings = assessMenuDish(name, profile, entry.menuReadings?.[index]),
         status = overall(findings);
       const dish = { index, name, findings, status };
       dishes.push(dish);

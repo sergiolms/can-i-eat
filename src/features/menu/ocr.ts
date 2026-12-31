@@ -6,7 +6,7 @@ export async function extractMenu(
   files: File[],
   onProgress: (message: string) => void,
   signal: AbortSignal
-): Promise<{ text: string; needsReview: boolean; usedFallback: boolean }> {
+): Promise<{ text: string; needsReview: boolean; usedFallback: boolean; uncertainTexts: string[] }> {
   if (!files.length) throw Error('Selecciona al menos una imagen o PDF.');
   if (files.length > MAX_FILES) throw Error('Selecciona hasta 12 archivos por consulta.');
   if (files.some((f) => f.size > MAX_SIZE)) throw Error('Cada archivo debe ocupar menos de 30 MB.');
@@ -17,6 +17,7 @@ export async function extractMenu(
   let advancedUnavailable = false,
     needsReview = false,
     usedFallback = false;
+  const uncertainTexts: string[] = [];
   const abort = () => paddle.close();
   signal.addEventListener('abort', abort, { once: true });
   function ensure() {
@@ -25,12 +26,17 @@ export async function extractMenu(
   async function recognize(input: File | HTMLCanvasElement, label: string) {
     ensure();
     let candidate = '';
+    let candidateUncertain: string[] = [];
     if (!advancedUnavailable) {
       try {
         const result = await paddle.read(input, onProgress, label);
         ensure();
         candidate = result.text;
-        if (!result.uncertain) return candidate;
+        candidateUncertain = result.uncertainTexts;
+        if (!result.uncertain) {
+          uncertainTexts.push(...candidateUncertain);
+          return candidate;
+        }
         needsReview = true;
         paddle.close(); // avoid two OCR runtimes in memory simultaneously
       } catch (e) {
@@ -42,19 +48,22 @@ export async function extractMenu(
     }
     ensure();
     usedFallback = true;
-    onProgress(label + ' · lector alternativo');
+    onProgress(label + ' · leyendo texto');
     try {
       legacy ??= (await import('./ocr/tesseract')).createTesseractReader(onProgress, signal);
       ensure();
       const result = await legacy.read(input, label);
       ensure();
       // Keep the more complete reading; never synthesize missing ingredients.
-      return result.replace(/\s/g, '').length >= candidate.replace(/\s/g, '').length * 0.9
-        ? result
-        : candidate;
+      if (result.text.replace(/\s/g, '').length >= candidate.replace(/\s/g, '').length * 0.9) {
+        uncertainTexts.push(...result.uncertainTexts);
+        return result.text;
+      }
+      uncertainTexts.push(...candidateUncertain);
+      return candidate;
     } catch (error) {
       ensure();
-      if (candidate.trim()) return candidate;
+      if (candidate.trim()) { uncertainTexts.push(...candidateUncertain); return candidate; }
       throw error;
     } finally {
       if (!advancedUnavailable) {
@@ -67,7 +76,7 @@ export async function extractMenu(
   const append = (text: string, label: string) => {
     if (!text.trim())
       throw Error(
-        label + ': no se ha podido leer texto. Prueba otra foto o pega el texto manualmente.'
+        label + ': no se ha podido leer texto. Prueba con otra foto.'
       );
     outputs.push(text);
   };
@@ -157,8 +166,8 @@ export async function extractMenu(
     }
     const result = outputs.join('\n\n').trim();
     if (!result)
-      throw Error('No se ha podido leer texto. Prueba otra foto o pega el texto manualmente.');
-    return { text: result, needsReview, usedFallback };
+      throw Error('No se ha podido leer texto. Prueba con otra foto.');
+    return { text: result, needsReview, usedFallback, uncertainTexts };
   } finally {
     signal.removeEventListener('abort', abort);
     paddle.close();

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, expectDishes, enterMenu } from './fixtures';
 import { fileURLToPath } from 'node:url';
 import type { BrowserContext, Page } from '@playwright/test';
 const fixture = (name: string) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
@@ -56,26 +56,24 @@ test('OCR neuronal local: modelos bajo el mismo origen, imagen y PDF escaneado, 
   await page.getByRole('button', { name: /^Leer carta/ }).click();
   expect(assets.size).toBe(0);
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.pdf'));
-  await expect(page.locator('#menu-text')).toHaveValue(/Queso fresco[\s\S]*Solomillo con vino/);
+  await expectDishes(page, ['Queso fresco', 'Solomillo con vino']);
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
   expect(assets.size).toBe(0);
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
-  await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/, {
-    timeout: 100_000,
-  });
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
   expect(fallback).toEqual([]);
   expect(assets.has('worker.js')).toBeTruthy();
   expect(assets.has('latin_PP-OCRv5_mobile_rec_onnx_infer.tar')).toBeTruthy();
   expect(assets.has('PP-OCRv5_mobile_det_onnx_infer.tar')).toBeTruthy();
   expect(assets.has('ort-wasm-simd-threaded.jsep.wasm')).toBeTruthy();
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
   await page
     .locator('input[aria-label="Archivos de la carta"]')
     .setInputFiles(fixture('scanned-menu.pdf'));
   await expect(page.getByRole('button', { name: 'Cancelar', exact: true })).toHaveCount(0, {
     timeout: 100_000,
   });
-  await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/, {
-    timeout: 100_000,
-  });
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
   expect(external).toEqual([]);
   expect(fallback).toEqual([]);
 });
@@ -110,9 +108,7 @@ test('si falta el modelo, Tesseract local sigue leyendo imágenes', async ({ pag
   await page.goto('./');
   await page.getByRole('button', { name: /^Leer carta/ }).click();
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
-  await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/, {
-    timeout: 90_000,
-  });
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
   expect(fallback.length).toBeGreaterThan(0);
 });
 
@@ -149,14 +145,15 @@ test('carta a dos columnas: conserva platos y palabras de riesgo', async ({ page
       mimeType: 'image/png',
       buffer: Buffer.from(base64, 'base64'),
     });
-  await expect(page.locator('#menu-text')).toHaveValue(
-    /Jam[oó]n serrano[\s\S]*Queso sin pasteurizar[\s\S]*Pollo asado[\s\S]*At[uú]n rojo[\s\S]*Carne poco hecha[\s\S]*Salsa con vino/i,
-    { timeout: 100_000 }
-  );
+  await expectDishes(page, [/Jam[oó]n serrano/i, /Queso sin pasteurizar/i, /Pollo asado/i, /At[uú]n rojo/i, /Carne poco hecha/i, /Salsa con vino/i]);
+  await page.getByRole('button', { name: 'Reajustar carta' }).click();
+  const fields = await page.getByRole('dialog').getByRole('textbox').all();
+  expect(await Promise.all(fields.map(f => f.inputValue()))).toEqual(['Jamón serrano','Queso sin pasteurizar','Pollo asado','Atún rojo','Carne poco hecha','Salsa con vino']);
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   expect(fallback).toEqual([]);
 });
 
-test('cancelación de la primera descarga conserva el borrador y permite volver a leer', async ({
+test('cancelación de la primera descarga no publica resultados y permite volver a leer', async ({
   page,
   context,
 }) => {
@@ -172,15 +169,62 @@ test('cancelación de la primera descarga conserva el borrador y permite volver 
   });
   await page.goto('./');
   await page.getByRole('button', { name: /^Leer carta/ }).click();
-  await page.locator('#menu-text').fill('Pollo asado');
+  await enterMenu(page, ['Pollo asado']);
+  await page.getByRole('button', { name: 'Volver', exact: true }).click();
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
   await expect.poll(() => waiting).toBe(true);
   await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
-  await expect(page.locator('#menu-text')).toHaveValue('Pollo asado');
+  await expect(page.getByRole('heading', { name: 'Leer carta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tu carta' })).toHaveCount(0);
   release();
   await context.unroute('**/paddle-ocr-v1/worker.js');
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
-  await expect(page.locator('#menu-text')).toHaveValue(/Jam[oó]n serrano[\s\S]*At[uú]n rojo/, {
-    timeout: 100_000,
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
+});
+
+// A small text PDF with a realistic typo, no network/mocks of the scanner.
+function textPdf(lines: string[]) {
+  const stream = 'BT /F1 20 Tf 40 740 Td ' + lines.map((line, i) =>
+    (i ? '0 -32 Td ' : '') + '(' + line + ') Tj'
+  ).join('\n') + ' ET';
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Length ' + Buffer.byteLength(stream) + ' >>\nstream\n' + stream + '\nendstream',
+  ];
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  for (const [i, object] of objects.entries()) {
+    offsets.push(Buffer.byteLength(pdf));
+    pdf += (i + 1) + ' 0 obj\n' + object + '\nendobj\n';
+  }
+  const xref = Buffer.byteLength(pdf);
+  pdf += 'xref\n0 6\n0000000000 65535 f \n' +
+    offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('') +
+    'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF';
+  return Buffer.from(pdf);
+}
+test('corrige automáticamente y permite confirmar solo el plato dudoso', async ({page}) => {
+  await page.goto('./');
+  await page.getByRole('button', {name:/^Leer carta/}).click();
+  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles({
+    name:'dudas.pdf', mimeType:'application/pdf', buffer:textPdf(['Jaman serrano','Berenena con cebolia','Pollo asado']),
   });
+  await expectDishes(page,['Jaman serrano','Berenjena con cebolla','Pollo asado']);
+  const doubtful = page.locator('.dish-item').filter({has:page.getByRole('heading',{name:'Jaman serrano',exact:true})});
+  await expect(doubtful.locator('.dish-uncertain')).toContainText('Jamón serrano');
+  await expect(doubtful.locator('.dish')).not.toHaveClass(/\bok\b/);
+  const pollo = page.locator('.dish-item').filter({has:page.getByRole('heading',{name:'Pollo asado',exact:true})});
+  await expect(pollo.locator('.dish-uncertain')).toHaveCount(0);
+  await doubtful.getByRole('button',{name:'Modificar Jaman serrano'}).click();
+  const dialog = page.getByRole('dialog',{name:'Confirmar plato'});
+  await expect(dialog.getByRole('textbox')).toHaveCount(1);
+  await dialog.getByRole('button',{name:'Usar «Jamón serrano»'}).click();
+  await dialog.getByRole('button',{name:'Confirmar y actualizar'}).click();
+  await expectDishes(page,['Jamón serrano','Berenjena con cebolla','Pollo asado']);
+  const corrected = page.locator('.dish-item').filter({has:page.getByRole('heading',{name:'Jamón serrano',exact:true})});
+  await expect(corrected.locator('.dish')).toHaveClass(/\bavoid\b/);
+  await expect(corrected.locator('.dish-uncertain')).toHaveCount(0);
 });

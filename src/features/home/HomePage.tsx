@@ -101,7 +101,7 @@ export function HomePage({
             <h1>
               ¿Puedo <em>comerlo?</em>
             </h1>
-            <p>Compruébalo antes de comer.</p>
+            
           </div>
           <FoodIllustration />
         </div>
@@ -265,7 +265,7 @@ export function HomePage({
           <MenuIllustration />
           <div>
             <strong>Leer carta</strong>
-            <small>Foto, PDF o texto</small>
+            <small>Foto o PDF</small>
           </div>
           <ArrowRight size={21} />
         </button>

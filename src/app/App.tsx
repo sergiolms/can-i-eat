@@ -7,7 +7,7 @@ import { clearCache } from '../features/products';
 import { useAccount, usePrivateData, type Account } from '../features/account';
 import { HomePage } from '../features/home';
 import { FoodsPage } from '../features/guide';
-import { MenuPage } from '../features/menu';
+import { MenuPage, type MenuInput } from '../features/menu';
 import {
   SavedPage,
   foodEntry,
@@ -70,8 +70,15 @@ function AppContent({
   function openProduct(product: Product) {
     open(productEntry(product));
   }
-  function openMenu(lines: string[]) {
-    open(menuEntry(lines));
+  function openMenu(menu: MenuInput) {
+    open({ ...menuEntry(menu.lines), menuReadings: menu.readings, menuReadUncertain: menu.uncertain });
+  }
+  function updateMenu(menu: MenuInput) {
+    if (!entry || entry.kind !== 'menu') return;
+    const updated: Entry = { ...entry, lines: menu.lines, menuReadings: menu.readings, menuReadUncertain: menu.uncertain };
+    navigation.replace(updated);
+    setHistory(old => old.map(e => e.id === updated.id ? { ...updated, created: e.created } : e));
+    setFavorites(old => old.map(e => e.id === updated.id ? { ...updated, created: e.created } : e));
   }
   function toggleSave(e: Entry) {
     const existing = favorites.some((x) => x.id === e.id);
@@ -154,6 +161,7 @@ function AppContent({
             favorite={favorites.some((x) => x.id === entry.id)}
             onSave={() => toggleSave(entry)}
             onBack={goBack}
+            onEditMenu={updateMenu}
           />
         )}
         <footer className={entry ? 'result-footer' : ''}>

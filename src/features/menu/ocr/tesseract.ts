@@ -1,4 +1,4 @@
-import type { Worker } from 'tesseract.js';
+import type { Worker, Page } from 'tesseract.js';
 import { PSM, createWorker } from 'tesseract.js';
 import workerUrl from 'tesseract.js/dist/worker.min.js?url';
 import { prepareImage } from './prepare-image';
@@ -32,6 +32,10 @@ export function createTesseractReader(onProgress: (message: string) => void, sig
       );
       if (signal.aborted) cancel();
     });
+  }
+  function reading(page: Page) {
+    return { text: page.text, uncertainTexts: (page.blocks || []).flatMap(b => b.paragraphs.flatMap(p => p.lines))
+      .filter(l => l.confidence < 72 || l.words.some(w => w.confidence < 55)).map(l => l.text) };
   }
   async function recognize(input: File | HTMLCanvasElement, label: string) {
     ensure();
@@ -72,26 +76,26 @@ export function createTesseractReader(onProgress: (message: string) => void, sig
       await interruptible(worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO }));
       const first = (
         await interruptible(
-          worker.recognize(input instanceof HTMLCanvasElement ? input : prepared || input)
+          worker.recognize(input instanceof HTMLCanvasElement ? input : prepared || input, {}, { text: true, blocks: true })
         )
       ).data;
       ensure();
-      if (first.confidence >= 76 && first.text.trim().length >= 10) return first.text;
+      if (first.confidence >= 76 && first.text.trim().length >= 10) return reading(first);
       currentLabel = label + ' · segunda lectura';
       onProgress(currentLabel);
       await interruptible(worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT }));
       const second = (
         await interruptible(
-          worker.recognize(input instanceof HTMLCanvasElement ? prepared || input : input)
+          worker.recognize(input instanceof HTMLCanvasElement ? prepared || input : input, {}, { text: true, blocks: true })
         )
       ).data;
       ensure();
       const length = (s: string) => s.replace(/\s/g, '').length;
-      return (second.confidence > first.confidence + 4 &&
+      return reading((second.confidence > first.confidence + 4 &&
         length(second.text) >= length(first.text) * 0.8) ||
         (!length(first.text) && length(second.text))
-        ? second.text
-        : first.text;
+        ? second
+        : first);
     } finally {
       if (prepared) {
         prepared.width = 0;
