@@ -1,0 +1,8 @@
+/* Keep both camera actions and the beginning of quick queries in sight. */
+@media (max-width: 719px) {
+  .home-page .hero-heading { min-height: 112px; }
+  .home-page .refined-actions { margin-top: 17px !important; }
+  .home-page .action-tile { min-height: 78px; padding-block: 10px; }
+  .home-page .quick-section { margin-top: 11px; }
+}
+@media (max-width: 350px) { .home-page .hero-heading { min-height: 103px; } }

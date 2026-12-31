@@ -1,8 +1,9 @@
 import type { ButtonHTMLAttributes } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { Profile } from '../../shared/domain';
 import { StatusPill } from '../../shared/ui';
 import { assessFood, type Food } from '../food-safety';
+import './FoodRow.css';
 export function FoodRow({
   food,
   profile,
@@ -23,7 +24,6 @@ export function FoodRow({
         <small>{assessment.reason}</small>
       </div>
       <StatusPill status={assessment.status} />
-      <ArrowRight className="food-arrow" aria-hidden="true" size={16} />
     </button>
   );
 }

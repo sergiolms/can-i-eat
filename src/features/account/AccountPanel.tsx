@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Account } from './account';
 import type { CloudSync } from './cloud-sync';
+import './AccountPanel.css';
 function GoogleMark() {
   return (
     <svg aria-hidden="true" width="19" height="19" viewBox="0 0 48 48">

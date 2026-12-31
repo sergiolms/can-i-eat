@@ -6,6 +6,7 @@ import { searchFoods } from '../food-safety';
 import { normalizeCode, useProductLookup, ProductSearchResults, Scanner } from '../products';
 import { FoodRow } from '../guide';
 import { FoodIllustration, MenuIllustration } from './Illustrations';
+import './HomePage.css';
 const QUICK = [
   'Jamón serrano',
   'Queso de cabra',

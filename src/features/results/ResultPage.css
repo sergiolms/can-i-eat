@@ -1,0 +1,15 @@
+.result-page .verdict { align-items: flex-start; }
+.result-page .verdict > svg { width: 24px; height: 24px; padding: 8px; }
+.result-page .verdict > div { min-width: 0; }
+.result-page .verdict p { color: var(--ink); font-weight: 450; }
+.result-page .counts {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.result-page .count { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; min-height: 52px; text-align: center; }
+.result-page .count.all { grid-column: auto; }
+.result-page .count strong { font-size: 1.12rem; }
+.result-page .count span { font-size: .69rem; overflow-wrap: anywhere; }
+.result-page .dish-group { margin: 18px 0 24px; }
+.result-page .dish-quick-question { background: transparent; border-left: 2px solid #8eaf86; border-radius: 0; padding: 3px 4px 3px 9px; }
+@media (min-width: 720px) { .result-page .count span { font-size: .83rem; } .result-page .count strong { font-size: 1.25rem; } }

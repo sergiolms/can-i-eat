@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Busy } from '../../shared/ui';
 import { useMenuDraft } from './useMenuDraft';
+import './MenuPage.css';
 export function MenuPage({
   onOpen,
   visible,
@@ -61,9 +62,9 @@ export function MenuPage({
   );
   return (
     <>
-      <div className="page-heading">
+      <div className="page-heading menu-heading">
         <h1>Analizar una carta</h1>
-        <p>Sube una imagen o PDF, o escribe los platos.</p>
+        <p>Fotografía, sube o escribe los platos de la carta.</p>
       </div>
       <div className="menu-grid">
         <section
@@ -129,7 +130,7 @@ export function MenuPage({
           />
           <p className="upload-hint">
             <LockKeyhole size={15} />
-            Lectura en tu dispositivo · Hasta 12 imágenes o PDF de 20 páginas.
+            Lectura local · Hasta 12 imágenes o PDF de 20 páginas.
           </p>
           {files.length > 0 && (
             <details className="file-details">
@@ -162,7 +163,7 @@ export function MenuPage({
             </p>
           )}
         </section>
-        <section ref={panel} className="panel text-panel">
+        <section ref={panel} className="text-panel">
           <div className="editor-heading">
             <h2>Platos de la carta</h2>
             <button
@@ -249,11 +250,9 @@ export function MenuPage({
               </details>
             </div>
           )}
-          <div className="text-actions">
-            <span aria-live="polite">
-              {lines.length} {lines.length === 1 ? 'plato' : 'platos'} detectados
-            </span>
-          </div>
+          <span className="sr-only" aria-live="polite">
+            {lines.length} {lines.length === 1 ? 'plato' : 'platos'} detectados
+          </span>
           <button
             className="primary full"
             disabled={!lines.length || busy}

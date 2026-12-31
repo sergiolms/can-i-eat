@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
-import { ArrowRight, ChevronDown, CloudOff } from 'lucide-react';
+import { ChevronDown, CloudOff } from 'lucide-react';
 import type { Profile } from '../../shared/domain';
 import { Empty, StatusPill } from '../../shared/ui';
 import { assessProduct } from '../food-safety';
 import { ProductImage } from './ProductImage';
 import type { ProductLookup } from './useProductLookup';
+import './ProductSearchResults.css';
 
 export function ProductSearchResults({
   lookup: state,
@@ -57,7 +58,6 @@ export function ProductSearchResults({
               </div>
               <div className="product-status">
                 <StatusPill status={assessment.status} />
-                <ArrowRight size={17} aria-hidden="true" />
               </div>
             </button>
           ))}

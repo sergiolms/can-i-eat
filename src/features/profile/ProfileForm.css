@@ -1,0 +1,32 @@
+.profile-form { display: grid; gap: 12px; min-width: 0; }
+.profile-field { display: grid; gap: 6px; color: var(--muted); font-size: .86rem; font-weight: 650; min-width: 0; }
+.profile-field input { width: 100%; min-width: 0; max-width: 100%; min-height: 46px; font-size: 16px; background: var(--surface); border-color: #d6dace; border-radius: 12px; }
+.profile-field small { font-weight: 500; }
+.profile-form .small { margin: 0; }
+.profile-section-title { margin-top: 7px; }
+.profile-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.profile-section-heading span { color: var(--muted); font-size: .75rem; font-weight: 600; }
+.native-segmented { display: flex; padding: 3px; }
+.native-segmented label { position: relative; flex: 1; min-width: 0; text-align: center; cursor: pointer; }
+.native-segmented input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.native-segmented label:focus-within { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 10px; }
+.native-segmented label > span { display: grid; place-items: center; min-height: 44px; padding: 8px 4px; border-radius: 11px; font-weight: 650; color: var(--muted); font-size: .86rem; transition: background .18s, color .18s; }
+.native-segmented input:checked + span { background: var(--surface); color: var(--green); box-shadow: 0 2px 6px #25483416; }
+.stage-slider { padding: 8px 4px 3px; }
+.stage-slider output { display: block; text-align: center; font-weight: 700; color: var(--green); }
+.stage-slider input[type=range] { accent-color: var(--green); width: 100%; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.stage-ticks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; color: var(--muted); text-align: center; font-size: .73rem; font-weight: 600; }
+.stage-ticks span:first-child { text-align: left; }
+.stage-ticks span:last-child { text-align: right; }
+.condition-section { border: 0; margin: 2px 0 0; padding: 0; min-width: 0; }
+.condition-section legend { color: var(--muted); font-weight: 700; font-size: .77rem; padding: 0 0 4px; }
+.condition-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 12px; }
+.allergy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.condition { display: grid; grid-template-columns: 19px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 46px; padding: 7px 8px; margin: 0; border-bottom: 1px solid var(--border); cursor: pointer; color: var(--ink); font-size: .88rem; line-height: 1.32; font-weight: 560; transition: background .18s, color .18s; }
+.condition input[type=checkbox] { margin: 0; width: 19px; height: 19px; accent-color: var(--green); cursor: pointer; }
+.condition span { min-width: 0; overflow-wrap: anywhere; }
+.condition.selected { color: var(--green); background: var(--sage); border-color: transparent; border-radius: 9px; font-weight: 650; }
+.condition:focus-within { outline: 2px solid var(--green); outline-offset: -2px; border-radius: 9px; }
+@media (hover: hover) { .condition:hover { background: var(--soft); border-radius: 9px; } }
+.profile-form > .danger { justify-self: start; margin-top: 6px; padding-inline: 3px; }
+@media (max-width: 350px) { .condition { gap: 8px; padding-inline: 5px; font-size: .85rem; } .condition-grid { column-gap: 8px; } }

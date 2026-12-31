@@ -1,0 +1,8 @@
+.guide-heading .hero-search .icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-width: 44px;
+  padding: 0;
+}
+.guide-heading .hero-search .icon-button svg { display: block; }

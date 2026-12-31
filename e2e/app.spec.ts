@@ -368,3 +368,74 @@ test('modo invitado: la app funciona aunque Google y Firebase no estén disponib
  await page.reload();await page.getByRole('button',{name:'Configurar perfil'}).click();await expect(page.getByPlaceholder('Tu nombre')).toHaveValue('Invitado sin Google');await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.getByRole('button',{name:'Inicio',exact:true}).click();await page.getByRole('button',{name:/^Leer carta/}).click();await page.locator('#menu-text').fill('Miel\nAtún rojo');await page.getByRole('button',{name:'Analizar 2 platos'}).click();await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();expect(popups).toBe(0);expect(firestoreRequests).toEqual([]);
 });
+
+// Regression for iOS-sized screens: checkboxes used to stack above their labels
+// and the sticky header/footer could cover the scrolling preference rows.
+test('perfil: filas compactas, cabecera y guardado independientes del scroll', async ({page}) => {
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:320,height:560});
+ await page.goto('./');
+ await page.getByRole('button',{name:'Configurar perfil'}).click();
+ const dialog=page.getByRole('dialog',{name:'Tu perfil'});
+ const body=dialog.locator('.modal-body');
+ const header=dialog.locator('.modal-header');
+ const footer=dialog.locator('.modal-footer');
+ const save=dialog.getByRole('button',{name:'Guardar preferencias'});
+ await expect(save).toBeInViewport();
+ const positions=()=>dialog.evaluate(d=>{
+  const h=d.querySelector('.modal-header')!.getBoundingClientRect();
+  const b=d.querySelector('.modal-body')!.getBoundingClientRect();
+  const f=d.querySelector('.modal-footer')!.getBoundingClientRect();
+  return {headerBottom:h.bottom,bodyTop:b.top,bodyBottom:b.bottom,footerTop:f.top};
+ });
+ await expect.poll(async()=>{const p=await positions();return Math.abs(p.headerBottom-p.bodyTop)<1&&Math.abs(p.bodyBottom-p.footerTop)<1}).toBe(true);
+ const initial=await positions();
+ for(const name of ['Intolerancia a la lactosa','Alergia al pescado','Alergia a frutos secos','Sensibilidad a sulfitos']){
+  const input=dialog.getByRole('checkbox',{name,exact:true});
+  await input.check();
+  const row=await input.evaluate(e=>{
+   const check=e.getBoundingClientRect(),label=e.parentElement!.getBoundingClientRect(),text=e.nextElementSibling!.getBoundingClientRect();
+   return {aligned:Math.abs(check.top+check.height/2-text.top-text.height/2)<2,sideBySide:text.left>=check.right,inside:text.right<=label.right+1,height:label.height};
+  });
+  expect(row.aligned&&row.sideBySide&&row.inside).toBe(true);
+  expect(row.height).toBeLessThan(72);
+ }
+ await expect.poll(()=>body.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ expect(await positions()).toEqual(initial);
+ expect(await dialog.evaluate(e=>e.scrollWidth)).toBeLessThanOrEqual(320);
+ await expect(save).toBeInViewport();
+ await save.click();
+ await page.getByRole('button',{name:'Configurar perfil'}).click();
+ await expect(dialog.getByRole('checkbox',{name:'Alergia al pescado',exact:true})).toBeChecked();
+ await expect(dialog.getByRole('checkbox',{name:'Sensibilidad a sulfitos',exact:true})).toBeChecked();
+ await page.setViewportSize({width:1280,height:800});
+ await expect(header).toBeInViewport();
+ await expect(footer).toBeInViewport();
+ await expect(save).toBeInViewport();
+ const box=await dialog.boundingBox();expect(box!.width).toBeLessThan(620);
+ await dialog.getByRole('button',{name:'Cerrar',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Configurar perfil'})).toBeFocused();
+});
+
+test('listas y carta: explicaciones con espacio y filtros compactos en 320 px',async({page})=>{
+ await page.setViewportSize({width:320,height:680});await page.goto('./');
+ const finder=page.getByRole('combobox',{name:'Buscar alimento'});
+ await finder.fill('jamon');
+ const card=page.getByRole('option').first();await expect(card).toBeVisible();
+ const geometry=await card.evaluate(e=>{
+  const title=e.querySelector('strong')!.getBoundingClientRect(),reason=e.querySelector('small')!.getBoundingClientRect(),pill=e.querySelector('.pill')!.getBoundingClientRect();
+  return {titleWidth:title.width,reasonWidth:reason.width,pillWidth:pill.width,reasonRight:reason.right,pillRight:pill.right};
+ });
+ expect(geometry.reasonWidth).toBeGreaterThan(geometry.titleWidth);
+ expect(geometry.reasonRight).toBeGreaterThanOrEqual(geometry.pillRight-1);
+ await finder.fill('');
+ await page.getByRole('button',{name:/^Leer carta/}).click();
+ await page.locator('#menu-text').fill('Jamón serrano\nPollo asado\nEspecial de la casa\nQueso fresco');
+ await page.getByRole('button',{name:'Analizar 4 platos'}).click();
+ const filters=page.locator('.counts').locator('label');await expect(filters).toHaveCount(5);
+ const tops=await filters.evaluateAll(rows=>rows.map(r=>Math.round(r.getBoundingClientRect().top)));
+ expect(new Set(tops).size).toBe(1);
+ await page.getByRole('radio',{name:'1 Sin datos'}).check();
+ await expect(page.getByText('Especial de la casa',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

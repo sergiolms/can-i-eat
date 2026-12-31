@@ -1,0 +1,18 @@
+.page-heading.menu-heading { margin-bottom: 14px; }
+.menu-grid .upload-panel { background: transparent; padding: 0 0 14px; border: 0; border-radius: 0; border-bottom: 1px solid var(--border); }
+.menu-grid .upload-panel.is-dragging { background: var(--sage); border-color: var(--green); border-radius: 12px; box-shadow: 0 0 0 3px #799c7552; transition: background .2s, box-shadow .2s; }
+.menu-grid .upload-actions button { min-height: 48px; padding: 10px 6px; }
+.menu-grid .upload-actions .secondary { background: var(--surface); border: 1px solid var(--border); }
+.menu-grid .upload-hint { margin-top: 9px; }
+.menu-grid .text-panel { padding: 0; min-width: 0; }
+.menu-grid .text-panel label[for] { margin-bottom: 6px; font-size: .82rem; font-weight: 550; }
+.menu-grid .text-panel textarea { min-height: 110px; line-height: 1.45; display: block; }
+.menu-grid .text-panel > .primary { margin-top: 12px; }
+.menu-grid .correction-row { min-height: 46px; gap: 10px; }
+.menu-grid .correction-row > small { flex: none; }
+@media (max-width: 719px) { .menu-grid { gap: 10px; } }
+@media (min-width: 720px) {
+  .menu-grid { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 30px; }
+  .menu-grid .upload-panel { border: 0; }
+  .menu-grid .text-panel textarea { min-height: 190px; }
+}

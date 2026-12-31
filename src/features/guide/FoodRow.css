@@ -1,0 +1,20 @@
+/* Status stays beside the title; the explanation uses all remaining space. */
+.food-grid .food-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) max-content;
+  grid-template-areas: 'icon name status' 'icon reason reason';
+  align-items: start;
+  gap: 5px 10px;
+  padding: 11px 3px;
+}
+.food-grid .food-icon { grid-area: icon; align-self: center; }
+.food-grid .food-name { display: contents; }
+.food-grid .food-name strong { grid-area: name; align-self: center; }
+.food-grid .food-name small { grid-area: reason; }
+.food-grid .food-card > .pill { grid-area: status; justify-self: end; align-self: center; }
+@media (max-width: 350px) {
+  .food-grid .food-card { grid-template-columns: 36px minmax(0, 1fr) max-content; column-gap: 8px; }
+}
+@media (min-width: 1000px) {
+  .food-grid .food-card { grid-template-columns: 48px minmax(0, 1fr) max-content; }
+}

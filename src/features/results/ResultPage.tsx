@@ -6,6 +6,7 @@ import { ProductImage, ProductLabel } from '../products';
 import { assessEntry } from './assessment-model';
 import { FindCard } from './FindCard';
 import { DishCard } from './DishCard';
+import './ResultPage.css';
 export function ResultPage({
   entry,
   profile,

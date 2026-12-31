@@ -99,5 +99,5 @@ src/
 - Las pruebas UI interceptan las peticiones a Firebase de producción; el test invitado comprueba que no
   se intenta acceder a Firestore. Las pruebas de cuenta y reglas se ejecutan contra los emuladores.
 - La semántica de seguridad alimentaria, esquema de Firestore, claves de almacenamiento existentes,
-  navegación y CSS se mantienen. No hay migración de datos ni cambios de las variables de Actions.
-  Los estilos globales están en `app/styles` conservando su orden de cascada.
+  y navegación se mantienen. No hay migración de datos ni cambios de las variables de Actions.
+- Los tokens y estilos generales están en `app/styles`; el diálogo reutilizable y los estilos de perfil, cuenta y las pantallas revisadas viven junto a sus componentes. El diálogo tiene un cuerpo desplazable independiente de la cabecera y el pie, con un botón de envío asociado al formulario.

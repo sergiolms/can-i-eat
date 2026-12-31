@@ -4,6 +4,7 @@ import type { Profile } from '../../shared/domain';
 import { Empty } from '../../shared/ui';
 import { FOODS, CATALOG_TERMS, searchFoods } from '../food-safety';
 import { FoodRow } from './FoodRow';
+import './FoodsPage.css';
 export function FoodsPage({
   profile,
   onOpen,
@@ -30,8 +31,8 @@ export function FoodsPage({
       <section className="guide-heading">
         <h1>Guía de alimentos</h1>
         <p>
-          {FOODS.length} fichas con criterios de seguridad y{' '}
-          {CATALOG_TERMS.length.toLocaleString('es-ES')} términos adicionales.
+          {FOODS.length.toLocaleString('es-ES')} fichas ·{' '}
+          {CATALOG_TERMS.length.toLocaleString('es-ES')} términos adicionales
         </p>
         <form
           className="lookup-form hero-search"
@@ -58,9 +59,8 @@ export function FoodsPage({
               setShow(12);
             }}
           />
-          <button className="primary" disabled={!query.trim()} type="submit">
-            Consultar
-            <ArrowRight size={17} />
+          <button className="primary icon-button" aria-label="Consultar" disabled={!query.trim()} type="submit">
+            <ArrowRight size={22} />
           </button>
         </form>
       </section>

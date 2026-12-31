@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { SOURCES, type Profile } from '../shared/domain';
 import { Modal } from '../shared/ui';
@@ -22,11 +23,21 @@ export function AppDialogs({
   onDelete: () => void;
 }) {
   const { profile, sync, hasGuest } = data;
+  const profileFormId = useId();
   return (
     <>
       {' '}
       {dialog === 'profile' && (
-        <Modal key={dialog} title="Tu perfil" onClose={() => setDialog(null)}>
+        <Modal
+          key={dialog}
+          title="Tu perfil"
+          onClose={() => setDialog(null)}
+          footer={
+            <button type="submit" form={profileFormId} className="primary full">
+              Guardar preferencias
+            </button>
+          }
+        >
           <AccountPanel
             account={account}
             sync={sync}
@@ -35,6 +46,7 @@ export function AppDialogs({
             onDelete={onDelete}
           />
           <ProfileForm
+            formId={profileFormId}
             profile={profile}
             onSave={onSave}
             onReset={onReset}

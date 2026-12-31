@@ -1,0 +1,19 @@
+.product-grid .assessed-product {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) max-content;
+  grid-template-areas: 'image title status' 'image meta meta' 'image reason reason';
+  gap: 4px 10px;
+  min-width: 0;
+  align-items: start;
+  padding: 12px 3px;
+}
+.product-grid .assessed-product .product-image { grid-area: image; width: 52px; height: 58px; align-self: center; background: var(--surface); }
+.product-grid .assessed-product > div:nth-child(2), .product-grid .product-status { display: contents; }
+.product-grid .assessed-product strong { grid-area: title; font-size: .96rem; line-height: 1.3; align-self: center; }
+.product-grid .assessed-product small { grid-area: meta; font-size: .76rem; line-height: 1.35; }
+.product-grid .assessed-product .assessment-reason { grid-area: reason; margin-top: 1px; }
+.product-grid .product-status .pill { grid-area: status; align-self: center; justify-self: end; }
+@media (max-width: 350px) {
+  .product-grid .assessed-product { grid-template-columns: 43px minmax(0, 1fr) max-content; column-gap: 8px; }
+  .product-grid .assessed-product .product-image { width: 43px; height: 50px; }
+}

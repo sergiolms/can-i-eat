@@ -1,0 +1,20 @@
+.account-panel { display: grid; gap: 13px; padding: 0 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+.account-heading, .sync-heading { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.account-heading > div, .sync-heading > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.account-heading h3 { margin: 0; font-size: 1.06rem; line-height: 1.35; }
+.account-heading p { margin: 2px 0 0; font-size: .82rem; color: var(--muted); }
+.account-symbol { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--sage); color: var(--green); }
+.google-button { background: var(--surface); border: 1px solid var(--border); color: var(--ink); min-height: 48px; display: flex; gap: 10px; }
+.sync-section { display: grid; gap: 10px; padding: 12px 0 0; border-top: 1px solid var(--border); }
+.sync-heading > svg { color: var(--green); flex: none; }
+.sync-heading small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.4; }
+.sync-consent { display: flex; align-items: flex-start; gap: 10px; font-size: .84rem; line-height: 1.5; color: var(--ink); cursor: pointer; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.sync-consent input { flex: none; width: 19px; height: 19px; margin: 2px 0 0; accent-color: var(--green); }
+.account-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.account-buttons button { min-height: 44px; }
+.account-buttons .secondary { background: var(--sage); }
+.account-note { display: flex; align-items: flex-start; gap: 7px; color: var(--muted); font-size: .76rem; line-height: 1.4; margin: 0; }
+.account-note svg { flex: none; color: var(--green); }
+.account-error { font-size: .83rem; color: var(--avoid); line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+.account-import { display: grid; gap: 7px; }
+.account-import p, .sync-section p { margin: 0; }
