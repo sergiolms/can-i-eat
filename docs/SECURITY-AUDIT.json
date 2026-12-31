@@ -1,0 +1,9 @@
+{
+  "score": 4,
+  "summary": "Revisión del fichero firestore.rules y de la integración de Auth/Firestore en el cliente, probada contra un emulador aislado. No se detectaron accesos entre cuentas, bypass de actualización ni escalada de privilegios. No es una certificación ni una inspección de la configuración desplegada en Firebase.",
+  "findings": [
+    {"check":"Validación de snapshots JSON","severity":"minor","issue":"Las reglas comprueban tamaño y envoltura de los snapshots privados, no pueden interpretar cada elemento JSON. Una identidad propietaria puede corromper su propio documento.","recommendation":"El cliente valida cada entrada al leer y escribir y rechaza los datos incompatibles sin sobreescribirlos. Mantener el snapshot opaco separado de cualquier autorización."},
+    {"check":"Aislamiento del origen web","severity":"moderate","issue":"Los otros proyectos de GitHub Pages bajo sergiolms.github.io comparten el origen con esta aplicación; el almacenamiento y la sesión están sujetos a esa frontera, no a la ruta.","recommendation":"Usar un subdominio dedicado y verificar sus DNS; retirar el dominio anterior de los dominios autorizados al migrar. Revisar scripts y dependencias del mismo origen."},
+    {"check":"Abuso y cuotas","severity":"minor","issue":"Un propietario autenticado puede emitir solicitudes repetidas a su propio documento; las reglas de acceso no son un limitador de tráfico global.","recommendation":"Configurar Firebase App Check y alertas de cuota antes de difusión general; mantener restricciones de API y no almacenar credenciales administrativas en el frontend."}
+  ]
+}

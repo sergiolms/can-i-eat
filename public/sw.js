@@ -1,6 +1,7 @@
 /* App shell + same-origin hashed assets. Never store personal data or third-party requests here. */
 const CACHE='can-i-eat-shell-v1';
 const BASE=new URL('./',self.location.href);
+const AUTH_ASSETS=[]; // populated by scripts/version-sw.mjs
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
@@ -8,7 +9,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  // Vite includes the hashed main JS/CSS in the generated index. Cache all startup assets.
  const response=await cache.match('./index.html');const html=await response.text();
  const assets=[...html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map(m=>new URL(m[1],BASE).href).filter(url=>url.startsWith(BASE.href));
- await cache.addAll(assets);
+ await cache.addAll([...new Set([...assets,...AUTH_ASSETS])]);
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('can-i-eat-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));

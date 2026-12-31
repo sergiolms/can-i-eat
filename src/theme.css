@@ -343,3 +343,17 @@ footer { margin-top:24px;border:0;padding-top:11px;color:#647166;font-size:.78re
 .product-status{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0;color:var(--muted)}
 .product-status>svg{opacity:.7}
 @media(max-width:350px){.assessed-product .product-image{width:43px;height:43px}.assessed-product{gap:7px}.product-status>svg{display:none}}
+/* Optional account: compact and independent of the primary food consultation. */
+.account-panel{display:grid;gap:12px;padding:4px 0 19px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.account-heading,.sync-heading{display:flex;align-items:center;gap:11px;min-width:0}
+.account-heading>div,.sync-heading>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.account-heading h3{margin:0;font-size:1.04rem;line-height:1.35}.account-heading p{margin:2px 0 0;font-size:.81rem;color:var(--muted)}
+.account-symbol{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--sage);color:var(--green)}
+.google-button{background:#fff;color:#26382d;min-height:48px;display:flex;gap:10px}
+.sync-section{display:grid;gap:10px;padding:14px;background:var(--surface);border-radius:16px;border:1px solid var(--border)}
+.sync-heading>svg{color:var(--green);flex:none}.sync-heading small{display:block;color:var(--muted);font-size:.77rem;line-height:1.4}
+.sync-consent{display:flex;align-items:flex-start;gap:9px;font-size:.82rem;line-height:1.5;color:var(--muted);cursor:pointer}
+.sync-consent input{flex:none;width:19px;height:19px;margin:2px 0 0;accent-color:var(--green)}
+.account-buttons{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.account-buttons button{min-height:44px}
+.account-note{display:flex;align-items:flex-start;gap:6px;color:var(--muted);font-size:.76rem;line-height:1.4;margin:0}.account-note svg{flex:none;color:var(--green)}
+.account-error{font-size:.83rem;color:#a33d32;line-height:1.5;margin:0;overflow-wrap:anywhere}.account-import{display:grid;gap:7px}.account-import p,.sync-section p{margin:0}

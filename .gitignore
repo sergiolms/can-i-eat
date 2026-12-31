@@ -3,9 +3,13 @@ dist/
 *.tsbuildinfo
 .DS_Store
 .env*
+!.env.example
 public/ocr-assets/
 public/pdf-cmaps/
 public/pdf-fonts/
 tmp/
 test-results/
 playwright-report/
+
+*-debug.log
+.firebase/

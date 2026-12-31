@@ -23,8 +23,34 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
       - run: npx playwright install --with-deps chromium
+      - name: Build for Firebase emulators
+        run: npm run build
+        env:
+          VITE_FIREBASE_EMULATOR: '1'
+      - name: Firebase rules and account integration
+        run: npm run test:firebase
+        env:
+          TEST_FIREBASE_EMULATOR: '1'
+      - name: Guest build (pull requests and other branches)
+        if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
+        run: npm run build
+      - name: Production build
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ vars.VITE_FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
+        run: |
+          node scripts/validate-firebase-env.mjs
+          npm run build
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()

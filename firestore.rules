@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // One private, versioned snapshot per Firebase Auth UID. No public profiles.
+    // profile: strict map; history/favorites: bounded opaque JSON snapshots decoded
+    // and validated by the client; updatedAt: server timestamp. No user/role fields.
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true;
+    }
+    function validProfile(p) {
+      return p is map
+        && p.keys().hasAll(['name', 'dueDate', 'trimester', 'stageMode', 'conditions'])
+        && p.keys().hasOnly(['name', 'dueDate', 'trimester', 'stageMode', 'conditions'])
+        && p.name is string && p.name.size() <= 100
+        && p.dueDate is string && (p.dueDate == '' || p.dueDate.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'))
+        && p.trimester is int && p.trimester >= 0 && p.trimester <= 3
+        && p.stageMode is string && p.stageMode in ['manual', 'date']
+        && p.conditions is list && p.conditions.size() <= 16
+        && p.conditions.toSet().size() == p.conditions.size()
+        && p.conditions.hasOnly(['gestational', 'lactose', 'gluten', 'fish', 'shellfish', 'nuts', 'peanuts', 'egg', 'milk', 'fructose', 'soy', 'sesame', 'celery', 'mustard', 'lupin', 'sulphites']);
+    }
+    function validSnapshot(d) {
+      return d.keys().hasAll(['schema', 'profile', 'history', 'favorites', 'updatedAt'])
+        && d.keys().hasOnly(['schema', 'profile', 'history', 'favorites', 'updatedAt'])
+        && d.schema is int && d.schema == 1
+        && validProfile(d.profile)
+        && d.history is string && d.history.size() >= 2 && d.history.size() <= 180000
+        && d.history.matches('^\\[.*\\]$')
+        && d.favorites is string && d.favorites.size() >= 2 && d.favorites.size() <= 180000
+        && d.favorites.matches('^\\[.*\\]$')
+        && d.updatedAt is timestamp && d.updatedAt == request.time;
+    }
+    match /cie_private_v1/{uid} {
+      allow get, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validSnapshot(request.resource.data);
+      allow list: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

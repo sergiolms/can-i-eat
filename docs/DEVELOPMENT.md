@@ -25,3 +25,45 @@ Stack: React, TanStack Query, TypeScript, Vite, ZXing, Tesseract.js, PDF.js, Vit
 - Caché en memoria con deduplicación, cancelación mediante AbortSignal y expurgo de consultas inactivas a los 30 minutos. No hay peticiones por pulsación, cambio de foco o reconexión ni reintentos automáticos; un 429/503 respeta Retry-After.
 - IndexedDB conserva las páginas 24 horas y fichas 7 días como datos recientes; hasta 30 días de respaldo, identificados como antiguos si no se pueden actualizar. Límite de 500 entradas, lectura y escritura por lotes. La frescura en memoria respeta la fecha de recuperación original.
 - El buscador local mantiene un índice y una caché LRU de 64 consultas; las valoraciones de alimentos se memorizan por nombre y preferencias, limitadas a 512 entradas.
+
+
+## Firebase: cuenta y sincronización
+
+### Configuración del build
+
+En GitHub: Settings → Secrets and variables → Actions. Crea el secret de repositorio
+`VITE_FIREBASE_API_KEY` y las variables de repositorio `VITE_FIREBASE_AUTH_DOMAIN`,
+`VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`
+y `VITE_FIREBASE_APP_ID`, con los valores de la configuración Web del proyecto Firebase.
+No hace falta `measurementId` (Analytics no se utiliza). Actions inyecta los valores solo
+durante el build de publicación y no despliega si falta alguno. Las pruebas de emulador
+usan exclusivamente la configuración demo; las PR prueban un build de invitado sin secretos.
+
+En local, copia `.env.example` a `.env.local` y rellena los valores para usar cuentas reales;
+sin ellos, la app funciona como invitado. El archivo local no debe versionarse. La configuración
+Web termina en el JavaScript público: el secret de Actions evita versionarla, no sustituye
+las reglas de Firestore, las restricciones de API ni App Check.
+
+
+- Firebase Auth (Google) mediante el SDK modular y una ventana iniciada por una acción del usuario. La app sigue siendo utilizable como invitado y no inicia Analytics. Google autenticado deberá tener el dominio `sergiolms.github.io` autorizado en Authentication.
+- Datos locales separados por UID, invitados con los datos anteriores; migración voluntaria sin tocar cuentas ajenas. La sesión se conserva con la persistencia del SDK. Cerrar sesión oculta la copia de la cuenta en el dispositivo; no la elimina. Eliminar cuenta exige reautenticación y elimina la copia remota antes de borrar la identidad Firebase; no elimina la cuenta de Google. En caso de fallo no se asegura la eliminación remota.
+- Sincronización de perfil, historial (hasta 100 consultas) y favoritos únicamente tras consentimiento explícito por dispositivo. Se utiliza Firestore Lite, un documento `cie_private_v1/{uid}` y transacciones de tres vías (última base compartida, local y remoto). Los cambios se agrupan 800 ms; se consulta al iniciar la sesión, reconectar, regresar a la app (mínimo 60 s entre lecturas por foco), o pulsar sincronizar. No hay un stream o una petición por alimento, ni se replica la caché de Open Food Facts. La copia local sigue disponible ante errores. No es sincronización instantánea entre dos pantallas abiertas: recuperar al volver o pulsar «Sincronizar ahora». 
+- El perfil tiene esquema estricto, y el historial y los favoritos son snapshots JSON opacos de hasta 180.000 bytes por conjunto (sin truncar datos silenciosamente); se validan al codificar y decodificar. No contienen permisos ni roles, no se usan como consultas. Las fotos y los archivos originales no se suben; sí se guarda el texto de las cartas analizadas si se activa la sincronización. No se guarda ningún token de Google en Firestore.
+- Cloud Sync requiere publicar primero `firestore.rules` desde la consola del proyecto; GitHub Actions despliega Pages, **no** las reglas al proyecto real. Nunca utilizar reglas abiertas. La edición de reglas debe entrar en el repositorio y pasar el emulador. El propietario ha confirmado la publicación de las reglas y `CLOUD_SYNC_AVAILABLE` está activa. Cada cuenta sigue necesitando consentimiento explícito para sincronizar. El modo emulador utiliza un proyecto demo distinto, y solo se puede activar en un build explícito servido desde localhost.
+
+Pruebas reproducibles (Java 21+, Node 22+):
+
+```bash
+npm run test:rules
+VITE_FIREBASE_EMULATOR=1 npm run build
+TEST_FIREBASE_EMULATOR=1 npm run test:firebase
+npm run build  # siempre generar de nuevo el build de producción
+```
+
+La prueba de cuenta usa identidad Google ficticia del emulador (no depende de un usuario real ni de una ventana OAuth remota). Para validar el popup real, probar con una cuenta de Google voluntariamente en el dominio publicado, también en Safari iOS y modo PWA.
+
+### Auditoría de reglas para producción
+
+Las reglas deniegan por defecto todos los caminos excepto obtener, modificar y borrar el documento exacto asociado al UID de una identidad Google verificada. Se comprueba tanto create como update, incluyendo campos obligatorios, valores permitidos, tamaños, esquema y timestamp del servidor; se rechazan listados, subcolecciones y roles/propietarios manipulados. El emulador prueba la separación entre dos cuentas, ausencia de sesión, proveedores no permitidos, email sin verificar, payloads inválidos y escrituras con campos ajenos. El contenido interno de un snapshot JSON lo valida el cliente, no el lenguaje de reglas; un propietario malicioso podría corromper su propio snapshot sin ampliar privilegios ni exponer datos de otro usuario. Un caso inválido en lectura se informa y no se sobrescribe silenciosamente.
+
+Limitaciones a revisar antes de difusión general: App Check para reducir abuso de API, restricciones de la clave pública a servicios Firebase, alertas de cuota, política de privacidad y retención, y preferiblemente un **dominio/subdominio exclusivo**. La ruta `sergiolms.github.io/can-i-eat/` comparte el origen (incluidos almacenamientos locales y sesión) con otras páginas servidas bajo `sergiolms.github.io`; no hay aislamiento de seguridad por ruta. Un subdominio dedicado puede conservar GitHub Pages como alojamiento. Las reglas no garantizan protección contra scripts comprometidos en el mismo origen ni suplantación de una sesión válida. 
