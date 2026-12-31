@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { Camera, Image as ImageIcon, LockKeyhole, Link2, Plus, ScanLine, X } from 'lucide-react';
+import { Camera, Image as ImageIcon, LockKeyhole, Link2, Plus, RefreshCw, ScanLine, X } from 'lucide-react';
 import { Busy } from '../../shared/ui';
+import { refreshApp } from '../../shared/pwa/update';
 import { MenuEditor } from './MenuEditor';
 import { useMenuDraft, type MenuInput } from './useMenuDraft';
 import './MenuPage.css';
@@ -10,7 +11,7 @@ export function MenuPage({ onOpen, visible }: { onOpen: (menu: MenuInput) => voi
   const [dragging, setDragging] = useState(false), [manual, setManual] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false), [link, setLink] = useState('');
   const dragDepth = useRef(0);
-  const { progress, error, busy, readFiles, readLink, cancel } = useMenuDraft(visible, onOpen, () => {
+  const { progress, error, needsRefresh, busy, readFiles, readLink, cancel } = useMenuDraft(visible, onOpen, () => {
     if (fileInput.current) fileInput.current.value = '';
     if (cameraInput.current) cameraInput.current.value = '';
   });
@@ -41,7 +42,7 @@ export function MenuPage({ onOpen, visible }: { onOpen: (menu: MenuInput) => voi
         </>}
         <input hidden ref={fileInput} type="file" accept="image/*,application/pdf,.pdf" multiple aria-label="Archivos de la carta" onChange={e => void readFiles(e.target.files)}/>
         <input hidden ref={cameraInput} type="file" accept="image/*" capture="environment" aria-label="Fotografiar carta" onChange={e => void readFiles(e.target.files)}/>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <div className="menu-recovery"><p className="error" role="alert">{error}</p>{needsRefresh && <button className="secondary" onClick={() => void refreshApp()}><RefreshCw size={18}/> Actualizar aplicación</button>}</div>}
       </section>
       {!busy && <button className="text-button menu-manual" onClick={() => setManual(true)}><Plus size={18}/> Introducir platos a mano</button>}
       {manual && visible && <MenuEditor menu={{ lines: [] }} onClose={() => setManual(false)} onSave={menu => { setManual(false); onOpen(menu); }}/>}

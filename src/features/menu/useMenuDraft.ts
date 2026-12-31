@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { readMenuLink } from './menu-link';
 import { interpretMenu } from './read-menu';
 import { splitMenu } from './parse';
+import { isModuleLoadError } from '../../shared/pwa/update';
 import type { MenuReading } from '../../shared/domain';
 
 export type MenuInput = {
@@ -16,6 +17,7 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
   active.current = visible;
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
+  const [needsRefresh, setNeedsRefresh] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
@@ -37,6 +39,7 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
     controller.current = c;
     setBusy(true);
     setError('');
+    setNeedsRefresh(false);
     setProgress('Preparando carta…');
     try {
       const loaded = typeof input === 'string'
@@ -58,8 +61,13 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
       if (!menu.lines.length) throw Error('No hemos encontrado platos. Prueba con otro enlace o una foto.');
       onRead({ ...menu, uncertain: output.needsReview && !menu.readings.some(r => r?.uncertain) });
     } catch (e) {
-      if (!c.signal.aborted && controller.current === c)
-        setError(e instanceof Error ? e.message : 'No se pudo leer la carta.');
+      if (!c.signal.aborted && controller.current === c) {
+        const moduleFailed = isModuleLoadError(e);
+        setNeedsRefresh(moduleFailed);
+        setError(moduleFailed
+          ? 'No se ha podido cargar el lector. Actualiza la aplicación y vuelve a seleccionar la carta.'
+          : e instanceof Error ? e.message : 'No se pudo leer la carta.');
+      }
     } finally {
       if (controller.current === c) {
         controller.current = null;
@@ -81,7 +89,8 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
     setBusy(false);
     setProgress('');
     setError('');
+    setNeedsRefresh(false);
     onFinish();
   }
-  return { progress, error, busy, readFiles, readLink, cancel };
+  return { progress, error, needsRefresh, busy, readFiles, readLink, cancel };
 }

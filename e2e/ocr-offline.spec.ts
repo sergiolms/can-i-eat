@@ -28,3 +28,24 @@ test('OCR avanzado funciona sin conexión después de la primera lectura', async
   await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
   expect(fallback).toEqual([]);
 });
+
+test('la PWA precarga lectores y conserva módulos inmutables de la versión anterior', async ({page}) => {
+  await page.goto('./');
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const assets = await page.evaluate(async () => {
+    const current=(await caches.keys()).find(key => key.startsWith('can-i-eat-shell-'))!;
+    return (await (await caches.open(current)).keys()).map(request=>new URL(request.url).pathname);
+  });
+  expect(assets.some(path=>/\/ocr-[\w-]+\.js$/.test(path))).toBe(true);
+  expect(assets.some(path=>/\/tesseract-[\w-]+\.js$/.test(path))).toBe(true);
+  expect(assets.some(path=>/\/pdf\.worker\.min-[\w-]+\.mjs$/.test(path))).toBe(true);
+  expect(assets.some(path=>/\/interpret\.worker-[\w-]+\.js$/.test(path))).toBe(true);
+  expect(assets.some(path=>path.endsWith('.wasm'))).toBe(false);
+  const old = await page.evaluate(async()=>{
+    const cache=await caches.open('can-i-eat-shell-test-previous');
+    const url=new URL('./assets/ocr-a1234567.js',document.baseURI).href;
+    await cache.put(url,new Response('export const old = true;', {headers:{'Content-Type':'text/javascript'}}));
+    return (await fetch(url)).text();
+  });
+  expect(old).toBe('export const old = true;');
+});

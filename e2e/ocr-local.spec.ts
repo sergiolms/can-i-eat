@@ -228,3 +228,19 @@ test('corrige automáticamente y permite confirmar solo el plato dudoso', async 
   await expect(corrected.locator('.dish')).toHaveClass(/\bavoid\b/);
   await expect(corrected.locator('.dish-uncertain')).toHaveCount(0);
 });
+
+test('un módulo de lectura que falta ofrece actualizar sin mostrar el error de Safari', async ({page,context}) => {
+  await context.route('**/assets/ocr-*.js', route=>route.abort());
+  await page.goto('./');
+  await page.getByRole('button',{name:/^Leer carta/}).click();
+  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
+  await expect(page.getByRole('alert')).toContainText('No se ha podido cargar el lector');
+  const update=page.getByRole('button',{name:'Actualizar aplicación'});
+  await expect(update).toBeVisible();
+  await context.unroute('**/assets/ocr-*.js');
+  await Promise.all([page.waitForEvent('load'),update.click()]);
+  const open=page.getByRole('button',{name:/^Leer carta/});
+  if(await open.isVisible())await open.click();
+  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
+  await expectDishes(page,[/Jam[oó]n serrano/i,/At[uú]n rojo/i]);
+});
