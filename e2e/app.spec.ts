@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures';
 import {fileURLToPath} from 'node:url';
 const fixture=(name:string)=>fileURLToPath(new URL('./fixtures/'+name,import.meta.url));
 test('guía, perfil, favoritos e historial persisten',async({page})=>{
@@ -360,11 +360,11 @@ test.describe('paginación y región',()=>{
 
 test('modo invitado: la app funciona aunque Google y Firebase no estén disponibles',async({page,context})=>{
  await context.route(/https:\/\/(?:[^/]*\.firebaseapp\.com|[^/]*\.googleapis\.com|accounts\.google\.com)\//,r=>r.abort());
- let popups=0;page.on('popup',()=>popups++);
+ let popups=0;const firestoreRequests:string[]=[];context.on('request',request=>{if(/firestore\.googleapis\.com|\/google\.firestore\.v1\.Firestore\//.test(request.url()))firestoreRequests.push(request.url())});page.on('popup',()=>popups++);
  await page.goto('./');await expect(page.getByRole('heading',{name:'¿Puedo comerlo?'})).toBeVisible();
  await page.getByRole('button',{name:'Miel',exact:true}).click();await expect(page.getByRole('heading',{name:'Apto con precauciones',exact:true})).toBeVisible();await page.getByRole('button',{name:'Guardar',exact:true}).click();
  await page.getByRole('button',{name:'Guardados',exact:true}).click();await expect(page.getByRole('button',{name:/^Miel/})).toBeVisible();
  await page.getByRole('button',{name:'Configurar perfil'}).click();await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByPlaceholder('Tu nombre').fill('Invitado sin Google');await page.getByRole('button',{name:'Guardar preferencias'}).click();
  await page.reload();await page.getByRole('button',{name:'Configurar perfil'}).click();await expect(page.getByPlaceholder('Tu nombre')).toHaveValue('Invitado sin Google');await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
- await page.getByRole('button',{name:'Inicio',exact:true}).click();await page.getByRole('button',{name:/^Leer carta/}).click();await page.locator('#menu-text').fill('Miel\nAtún rojo');await page.getByRole('button',{name:'Analizar 2 platos'}).click();await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();expect(popups).toBe(0);
+ await page.getByRole('button',{name:'Inicio',exact:true}).click();await page.getByRole('button',{name:/^Leer carta/}).click();await page.locator('#menu-text').fill('Miel\nAtún rojo');await page.getByRole('button',{name:'Analizar 2 platos'}).click();await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();expect(popups).toBe(0);expect(firestoreRequests).toEqual([]);
 });

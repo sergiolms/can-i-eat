@@ -1,8 +1,9 @@
 import {afterEach,describe,expect,it,vi} from 'vitest';
-import {createQueryClient,productOptions,searchOptions,searchKey,productKey,reconcileProduct} from '../src/queries';
-import {mapSearchProduct,searchProducts} from '../src/products';
-import {assessProduct} from '../src/assessments';
-import {DEFAULT_PROFILE} from '../src/domain';
+import {productOptions,searchOptions,searchKey,productKey,reconcileProduct} from '../src/features/products/queries';
+import {createQueryClient} from '../src/shared/query-client';
+import {mapSearchProduct,searchProducts} from '../src/features/products/api';
+import {assessProduct} from '../src/features/food-safety';
+import {DEFAULT_PROFILE} from '../src/shared/domain';
 const raw={code:'8412345678905',product_name_es:'Kiwi fresco',brands:'Marca',ingredients_text_es:'kiwi',allergens_tags:[],traces_tags:[],categories_tags:['en:kiwis']};
 const raw2={...raw,code:'8412345678906',product_name_es:'Kiwi envasado'};
 const json=(value:unknown,status=200,headers:Record<string,string>={})=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json',...headers}});

@@ -67,3 +67,37 @@ La prueba de cuenta usa identidad Google ficticia del emulador (no depende de un
 Las reglas deniegan por defecto todos los caminos excepto obtener, modificar y borrar el documento exacto asociado al UID de una identidad Google verificada. Se comprueba tanto create como update, incluyendo campos obligatorios, valores permitidos, tamaños, esquema y timestamp del servidor; se rechazan listados, subcolecciones y roles/propietarios manipulados. El emulador prueba la separación entre dos cuentas, ausencia de sesión, proveedores no permitidos, email sin verificar, payloads inválidos y escrituras con campos ajenos. El contenido interno de un snapshot JSON lo valida el cliente, no el lenguaje de reglas; un propietario malicioso podría corromper su propio snapshot sin ampliar privilegios ni exponer datos de otro usuario. Un caso inválido en lectura se informa y no se sobrescribe silenciosamente.
 
 Limitaciones a revisar antes de difusión general: App Check para reducir abuso de API, restricciones de la clave pública a servicios Firebase, alertas de cuota, política de privacidad y retención, y preferiblemente un **dominio/subdominio exclusivo**. La ruta `sergiolms.github.io/can-i-eat/` comparte el origen (incluidos almacenamientos locales y sesión) con otras páginas servidas bajo `sergiolms.github.io`; no hay aislamiento de seguridad por ruta. Un subdominio dedicado puede conservar GitHub Pages como alojamiento. Las reglas no garantizan protección contra scripts comprometidos en el mismo origen ni suplantación de una sesión válida. 
+
+## Arquitectura: vertical slices
+
+```text
+src/
+  app/                 Composition root, shell, navegación, ciclo de vida PWA y estilos globales
+  features/
+    home/              Entrada rápida y composición de las búsquedas
+    food-safety/        Motor determinista, catálogo, datos, fuzzy finder y valoraciones
+    guide/             Guía y fila de alimento reutilizable
+    products/          API OFF, consultas, IndexedDB, búsqueda, etiqueta y escáner
+    menu/              Lectura OCR/PDF, revisión, borrador y separación de platos
+    results/           Proyección y presentación de resultados, grupos y avisos
+    profile/           Edición de preferencias
+    saved/             Favoritos, historial y construcción de consultas
+    account/           Auth, persistencia por UID, consentimiento y sincronización
+  shared/              Contratos de dominio, UI reutilizable, utilidades y cliente de consultas
+```
+
+- Las dependencias apuntan de `app` a las funcionalidades, y de cada funcionalidad a otras funcionalidades
+  mediante su `index.ts` o a `shared`. No se importan detalles internos de otras slices; `shared` no conoce
+  ninguna funcionalidad. No hay ciclos. `tests/architecture.test.ts` comprueba estas restricciones,
+  incluidas las importaciones dinámicas, en cada ejecución de CI. Las pruebas unitarias pueden acceder a
+  detalles internos para aislarlos.
+- Los componentes reciben datos y acciones; los hooks encapsulan búsqueda, escaneo, OCR, navegación y
+  persistencia. El workspace se remonta al cambiar el UID para evitar arrastrar estado de otra cuenta.
+- La política de red y caché de productos vive en la slice `products`. El índice fuzzy y el diccionario
+  OCR se inicializan bajo demanda; el modelo de carta calcula cada valoración una vez y agrupa por estado.
+  Los modelos de OCR y el SDK de escáner siguen cargándose dinámicamente.
+- Las pruebas UI interceptan las peticiones a Firebase de producción; el test invitado comprueba que no
+  se intenta acceder a Firestore. Las pruebas de cuenta y reglas se ejecutan contra los emuladores.
+- La semántica de seguridad alimentaria, esquema de Firestore, claves de almacenamiento existentes,
+  navegación y CSS se mantienen. No hay migración de datos ni cambios de las variables de Actions.
+  Los estilos globales están en `app/styles` conservando su orden de cascada.

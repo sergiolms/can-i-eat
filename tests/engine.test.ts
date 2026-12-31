@@ -1,6 +1,7 @@
 import {describe,it,expect} from 'vitest';
-import {analyze,overall,splitMenu,searchFoods} from '../src/engine';
-import {DEFAULT_PROFILE,stage,type Product} from '../src/domain';
+import {analyze,overall,searchFoods} from '../src/features/food-safety';
+import {splitMenu} from '../src/features/menu/parse';
+import {DEFAULT_PROFILE,stage,type Product} from '../src/shared/domain';
 const status=(text:string,kind:'food'|'menu'='menu')=>overall(analyze(text,DEFAULT_PROFILE,kind));
 describe('motor de seguridad alimentaria',()=>{
  it('no vuelve verde algo desconocido',()=>expect(status('Especial de la casa')).toBe('unknown'));

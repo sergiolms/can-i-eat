@@ -1,8 +1,8 @@
 import {describe,it,expect} from 'vitest';
-import {FOODS} from '../src/foods';
-import {CATALOG_TERMS,findReviewedFood} from '../src/catalog';
-import {analyze,overall,searchFoods} from '../src/engine';
-import {DEFAULT_PROFILE,normalize,SOURCES} from '../src/domain';
+import {FOODS} from '../src/features/food-safety';
+import {CATALOG_TERMS,findReviewedFood} from '../src/features/food-safety';
+import {analyze,overall,searchFoods} from '../src/features/food-safety';
+import {DEFAULT_PROFILE,normalize,SOURCES} from '../src/shared/domain';
 const verdict=(name:string,kind:'food'|'menu'='food')=>overall(analyze(name,DEFAULT_PROFILE,kind));
 describe('cobertura del catálogo por familias',()=>{
  it('incluye cientos de fichas y miles de términos con procedencia',()=>{
@@ -51,7 +51,7 @@ describe('valoraciones al montar resultados',()=>{
   expect(verdict('yuca cruda')).toBe('avoid');
  });
  it('reutiliza las valoraciones de un perfil, no las de otro',async()=>{
-  const {assessFood}=await import('../src/assessments');
+  const {assessFood}=await import('../src/features/food-safety');
   const f=searchFoods('kiwi')[0];
   const a=assessFood(f,DEFAULT_PROFILE);
   expect(assessFood(f,{...DEFAULT_PROFILE})).toBe(a);

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {cleanOcrText,suggestOcrCorrections,applyOcrCorrections} from '../src/ocr-cleanup';
+import {cleanOcrText,suggestOcrCorrections,applyOcrCorrections} from '../src/features/menu/ocr-cleanup';
 describe('OCR review',()=>{
  it('normalizes whitespace without deleting ingredients or negations',()=>{
   expect(cleanOcrText('  Pollo   asado\r\n\n  sin vino\t ni huevo\u00a0crudo  ')).toBe('Pollo asado\nsin vino ni huevo crudo');

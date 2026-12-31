@@ -1,7 +1,7 @@
 import {describe,it,expect,vi,beforeEach} from 'vitest';
-import {emptyData,importGuest,loadData,saveData,mergeData,type AccountData} from '../src/account-data';
-import {encodeSnapshot,decodeSnapshot} from '../src/snapshot';
-import type {Entry} from '../src/domain';
+import {emptyData,importGuest,loadData,saveData,mergeData,type AccountData} from '../src/features/account/account-data';
+import {encodeSnapshot,decodeSnapshot} from '../src/features/account/snapshot';
+import type {Entry} from '../src/shared/domain';
 const row=(name:string,created=1):Entry=>({id:'food:'+name,kind:'food',name,created});
 const data=(v:Partial<AccountData>={}):AccountData=>({...emptyData(),...v});
 beforeEach(()=>{const storage=new Map<string,string>();vi.stubGlobal('localStorage',{getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,v)})});
