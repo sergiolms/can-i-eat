@@ -6,7 +6,7 @@ export const test = base.extend<{ blockProductionFirebase: void }>({
   blockProductionFirebase: [
     async ({ context }, use) => {
       await context.route(
-        /https:\/\/(?:[^/]*\.firebaseapp\.com|[^/]*\.googleapis\.com|accounts\.google\.com|[^/]*\.firebaseio\.com)\//,
+        /https:\/\/(?:[^/]*\.firebaseapp\.com|[^/]*\.googleapis\.com|(?:accounts|apis)\.google\.com|[^/]*\.firebaseio\.com)\//,
         (route) => route.abort(),
       );
       await use();

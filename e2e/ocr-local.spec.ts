@@ -1,19 +1,47 @@
 import { test, expect } from './fixtures';
 import { fileURLToPath } from 'node:url';
+import type { BrowserContext, Page } from '@playwright/test';
 const fixture = (name: string) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 test.use({ serviceWorkers: 'block' });
+
+// Observe attempted requests even when blocked; never send real traffic to a
+// provider during these tests (including a future, accidental OCR CDN).
+async function guardLocalRequests(context: BrowserContext, baseURL: string) {
+  const origin = new URL(baseURL).origin;
+  const external: string[] = [];
+  context.on('request', (req) => {
+    const url = new URL(req.url());
+    if (/^https?:$/.test(url.protocol) && url.origin !== origin) {
+      external.push(url.origin);
+    }
+  });
+  await context.route(/^https?:\/\//, (route) =>
+    new URL(route.request().url()).origin === origin ? route.continue() : route.abort()
+  );
+  return external;
+}
+
+async function openReadyGuestAccount(page: Page) {
+  await page.getByRole('button', { name: 'Configurar perfil' }).click();
+  await page.getByRole('button', { name: 'Cuenta y datos' }).click();
+  await expect(page.getByRole('heading', { name: 'Modo invitado' })).toBeVisible();
+  const login = page.getByRole('button', { name: 'Iniciar sesión con Google' });
+  await expect(login.or(page.getByText(/Las cuentas no están configuradas/))).toBeVisible();
+  return login;
+}
+
 test('OCR neuronal local: modelos bajo el mismo origen, imagen y PDF escaneado, sin fallback', async ({
   page,
   context,
+  baseURL,
 }) => {
   test.setTimeout(180_000);
-  const external: string[] = [],
-    assets = new Set<string>(),
+  const external = await guardLocalRequests(context, baseURL!);
+  const assets = new Set<string>(),
     fallback: string[] = [];
   context.on('request', (req) => {
     const url = new URL(req.url());
     if (url.protocol === 'http:' || url.protocol === 'https:') {
-      if (url.origin !== 'http://127.0.0.1:4180') external.push(url.origin);
       if (url.pathname.includes('paddle-ocr-v1/')) assets.add(url.pathname.split('/').at(-1)!);
       if (url.pathname.includes('ocr-assets/')) fallback.push(url.pathname);
     }
@@ -22,6 +50,9 @@ test('OCR neuronal local: modelos bajo el mismo origen, imagen y PDF escaneado, 
     if (message.text().includes('Lector avanzado no disponible')) fallback.push(message.text());
   });
   await page.goto('./');
+  await openReadyGuestAccount(page);
+  await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+  expect(external).toEqual([]);
   await page.getByRole('button', { name: /^Leer carta/ }).click();
   expect(assets.size).toBe(0);
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.pdf'));
@@ -47,6 +78,27 @@ test('OCR neuronal local: modelos bajo el mismo origen, imagen y PDF escaneado, 
   });
   expect(external).toEqual([]);
   expect(fallback).toEqual([]);
+});
+
+test('Google Auth solo contacta al proveedor cuando se solicita iniciar sesión', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const external = await guardLocalRequests(context, baseURL!);
+  await page.goto('./');
+  const login = await openReadyGuestAccount(page);
+  expect(external).toEqual([]);
+  // PR builds without Firebase configuration intentionally have no login.
+  if (!(await login.isVisible())) return;
+  await expect(login).toBeEnabled();
+  await login.click();
+  // These attempts are blocked by the test. The emulator suite covers real
+  // credential persistence, user isolation and Firestore synchronization.
+  await expect.poll(() => external.some(url =>
+    url === 'https://apis.google.com' || url.endsWith('.firebaseapp.com')
+  )).toBe(true);
+  expect(external.every(url => !url.includes('firestore.googleapis.com'))).toBe(true);
 });
 
 test('si falta el modelo, Tesseract local sigue leyendo imágenes', async ({ page, context }) => {
