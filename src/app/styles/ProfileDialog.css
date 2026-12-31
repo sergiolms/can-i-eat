@@ -1,0 +1,18 @@
+.profile-dialog { background:var(--surface); }
+.profile-dialog .modal-header { border:0;padding-block:15px 6px; }
+.profile-dialog .modal-header h2 { font-size:1.55rem;letter-spacing:-.05em; }
+.profile-dialog .modal-header .icon-quiet { background:var(--soft); }
+.profile-nav { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:var(--soft);border-radius:16px;margin:6px 20px 10px;flex:none; }
+.profile-nav button { display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;background:transparent;border:0;border-radius:12px;color:var(--muted);font-size:.85rem;font-weight:650; }
+.profile-nav button[aria-pressed=true] { background:var(--surface);color:var(--green);box-shadow:0 2px 6px #193c2514; }
+.profile-dialog .modal-body { padding-top:8px; }
+.profile-dialog .modal-footer { background:var(--surface);border-color:var(--border); }
+.profile-view:not([hidden]) { animation:surface-in .2s var(--ease) both; }
+.profile-data-actions { padding:18px 0 0;margin-top:18px;border-top:1px solid var(--border); }
+.profile-data-actions h3 { margin-bottom:5px;font-size:.95rem; }
+.profile-data-actions .danger { padding-inline:0;text-align:left; }
+@media(min-width:720px){.profile-nav{margin-inline:24px}}
+@media(max-width:350px){.profile-nav{margin-inline:15px}.profile-nav button{gap:4px;font-size:.8rem}}
+/* Switching tabs must not move the header or change the sheet's size. */
+.profile-dialog { height:calc(100dvh - max(16px, env(safe-area-inset-top))); }
+@media(min-width:720px){.profile-dialog{height:min(740px,calc(100dvh - 40px));}}

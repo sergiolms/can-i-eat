@@ -364,8 +364,8 @@ test('modo invitado: la app funciona aunque Google y Firebase no estén disponib
  await page.goto('./');await expect(page.getByRole('heading',{name:'¿Puedo comerlo?'})).toBeVisible();
  await page.getByRole('button',{name:'Miel',exact:true}).click();await expect(page.getByRole('heading',{name:'Apto con precauciones',exact:true})).toBeVisible();await page.getByRole('button',{name:'Guardar',exact:true}).click();
  await page.getByRole('button',{name:'Guardados',exact:true}).click();await expect(page.getByRole('button',{name:/^Miel/})).toBeVisible();
- await page.getByRole('button',{name:'Configurar perfil'}).click();await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByPlaceholder('Tu nombre').fill('Invitado sin Google');await page.getByRole('button',{name:'Guardar preferencias'}).click();
- await page.reload();await page.getByRole('button',{name:'Configurar perfil'}).click();await expect(page.getByPlaceholder('Tu nombre')).toHaveValue('Invitado sin Google');await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
+ await page.getByRole('button',{name:'Configurar perfil'}).click();await page.getByRole('button',{name:'Cuenta y datos'}).click();await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByRole('button',{name:'Preferencias',exact:true}).click();await page.getByPlaceholder('Tu nombre').fill('Invitado sin Google');await page.getByRole('button',{name:'Guardar preferencias'}).click();
+ await page.reload();await page.getByRole('button',{name:'Configurar perfil'}).click();await expect(page.getByPlaceholder('Tu nombre')).toHaveValue('Invitado sin Google');await page.getByRole('button',{name:'Cuenta y datos'}).click();await expect(page.getByRole('heading',{name:'Modo invitado'})).toBeVisible();await page.getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.getByRole('button',{name:'Inicio',exact:true}).click();await page.getByRole('button',{name:/^Leer carta/}).click();await page.locator('#menu-text').fill('Miel\nAtún rojo');await page.getByRole('button',{name:'Analizar 2 platos'}).click();await expect(page.getByText('Atún rojo',{exact:true})).toBeVisible();expect(popups).toBe(0);expect(firestoreRequests).toEqual([]);
 });
 
@@ -383,19 +383,25 @@ test('perfil: filas compactas, cabecera y guardado independientes del scroll', a
  const save=dialog.getByRole('button',{name:'Guardar preferencias'});
  await expect(save).toBeInViewport();
  const positions=()=>dialog.evaluate(d=>{
-  const h=d.querySelector('.modal-header')!.getBoundingClientRect();
+  const h=d.querySelector('.profile-nav')!.getBoundingClientRect();
   const b=d.querySelector('.modal-body')!.getBoundingClientRect();
   const f=d.querySelector('.modal-footer')!.getBoundingClientRect();
   return {headerBottom:h.bottom,bodyTop:b.top,bodyBottom:b.bottom,footerTop:f.top};
  });
- await expect.poll(async()=>{const p=await positions();return Math.abs(p.headerBottom-p.bodyTop)<1&&Math.abs(p.bodyBottom-p.footerTop)<1}).toBe(true);
+ await expect.poll(async()=>{const p=await positions();return p.bodyTop>=p.headerBottom&&p.bodyTop-p.headerBottom<=12&&Math.abs(p.bodyBottom-p.footerTop)<1}).toBe(true);
  const initial=await positions();
+ await dialog.getByPlaceholder('Tu nombre').fill('Prueba de pestañas');
+ await dialog.getByRole('button',{name:'Cuenta y datos'}).click();
+ await expect(save).toBeHidden();
+ await expect(dialog.getByRole('heading',{name:'Modo invitado'})).toBeVisible();
+ await dialog.getByRole('button',{name:'Preferencias',exact:true}).click();
+ await expect(dialog.getByPlaceholder('Tu nombre')).toHaveValue('Prueba de pestañas');
  for(const name of ['Intolerancia a la lactosa','Alergia al pescado','Alergia a frutos secos','Sensibilidad a sulfitos']){
   const input=dialog.getByRole('checkbox',{name,exact:true});
   await input.check();
   const row=await input.evaluate(e=>{
-   const check=e.getBoundingClientRect(),label=e.parentElement!.getBoundingClientRect(),text=e.nextElementSibling!.getBoundingClientRect();
-   return {aligned:Math.abs(check.top+check.height/2-text.top-text.height/2)<2,sideBySide:text.left>=check.right,inside:text.right<=label.right+1,height:label.height};
+   const label=e.parentElement!.getBoundingClientRect(),check=e.parentElement!.querySelector('.condition-indicator')!.getBoundingClientRect(),text=e.parentElement!.querySelector('.condition-name')!.getBoundingClientRect();
+   return {aligned:Math.abs(check.top+check.height/2-text.top-text.height/2)<2,sideBySide:check.left>=text.right,inside:check.right<=label.right+1,height:label.height};
   });
   expect(row.aligned&&row.sideBySide&&row.inside).toBe(true);
   expect(row.height).toBeLessThan(72);

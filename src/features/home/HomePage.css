@@ -12,3 +12,14 @@
 .home-page.is-searching .hero-copy h1 { font-size: clamp(1.35rem, 5vw, 1.8rem); line-height: 1.15; }
 .home-page.is-searching .hero-copy p,
 .home-page.is-searching .food-illustration { display: none; }
+
+/* The capture actions share the same structure but speak with distinct visual accents. */
+.home-page .scan-tile { background:#e1f1e7;border-color:#cfe6d6;box-shadow:none; }
+.home-page .menu-tile { background:#fbebdf;border-color:#f0dfd1;box-shadow:none; }
+.home-page .menu-tile>svg { color:#986047; }
+.home-page .scan-tile .scan-art { background:#f7fcf8;color:#176046; }
+.home-page .menu-tile .menu-art { background:#fff6ee; }
+.home-page .action-tile>svg { transition:transform .2s var(--ease); }
+@media(hover:hover){.home-page .scan-tile:hover{background:#d6ecdf}.home-page .menu-tile:hover{background:#f8e0d0}.home-page .action-tile:hover>svg{transform:translateX(3px)}}
+.home-page .action-tile:active { transform:scale(.98); }
+@media(prefers-reduced-motion:reduce){.home-page .action-tile:active,.home-page .action-tile:hover>svg{transform:none}}

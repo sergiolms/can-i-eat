@@ -1,32 +1,70 @@
-.profile-form { display: grid; gap: 12px; min-width: 0; }
-.profile-field { display: grid; gap: 6px; color: var(--muted); font-size: .86rem; font-weight: 650; min-width: 0; }
-.profile-field input { width: 100%; min-width: 0; max-width: 100%; min-height: 46px; font-size: 16px; background: var(--surface); border-color: #d6dace; border-radius: 12px; }
-.profile-field small { font-weight: 500; }
-.profile-form .small { margin: 0; }
-.profile-section-title { margin-top: 7px; }
-.profile-section-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
-.profile-section-heading span { color: var(--muted); font-size: .75rem; font-weight: 600; }
-.native-segmented { display: flex; padding: 3px; }
-.native-segmented label { position: relative; flex: 1; min-width: 0; text-align: center; cursor: pointer; }
-.native-segmented input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
-.native-segmented label:focus-within { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 10px; }
-.native-segmented label > span { display: grid; place-items: center; min-height: 44px; padding: 8px 4px; border-radius: 11px; font-weight: 650; color: var(--muted); font-size: .86rem; transition: background .18s, color .18s; }
-.native-segmented input:checked + span { background: var(--surface); color: var(--green); box-shadow: 0 2px 6px #25483416; }
-.stage-slider { padding: 8px 4px 3px; }
-.stage-slider output { display: block; text-align: center; font-weight: 700; color: var(--green); }
-.stage-slider input[type=range] { accent-color: var(--green); width: 100%; height: 36px; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.stage-ticks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; color: var(--muted); text-align: center; font-size: .73rem; font-weight: 600; }
-.stage-ticks span:first-child { text-align: left; }
-.stage-ticks span:last-child { text-align: right; }
-.condition-section { border: 0; margin: 2px 0 0; padding: 0; min-width: 0; }
-.condition-section legend { color: var(--muted); font-weight: 700; font-size: .77rem; padding: 0 0 4px; }
-.condition-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 12px; }
-.allergy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.condition { display: grid; grid-template-columns: 19px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 46px; padding: 7px 8px; margin: 0; border-bottom: 1px solid var(--border); cursor: pointer; color: var(--ink); font-size: .88rem; line-height: 1.32; font-weight: 560; transition: background .18s, color .18s; }
-.condition input[type=checkbox] { margin: 0; width: 19px; height: 19px; accent-color: var(--green); cursor: pointer; }
-.condition span { min-width: 0; overflow-wrap: anywhere; }
-.condition.selected { color: var(--green); background: var(--sage); border-color: transparent; border-radius: 9px; font-weight: 650; }
-.condition:focus-within { outline: 2px solid var(--green); outline-offset: -2px; border-radius: 9px; }
-@media (hover: hover) { .condition:hover { background: var(--soft); border-radius: 9px; } }
-.profile-form > .danger { justify-self: start; margin-top: 6px; padding-inline: 3px; }
-@media (max-width: 350px) { .condition { gap: 8px; padding-inline: 5px; font-size: .85rem; } .condition-grid { column-gap: 8px; } }
+.profile-form { display:grid;gap:16px;min-width:0; }
+.profile-field { display:grid;gap:6px;color:var(--muted);font-size:.84rem;font-weight:650;min-width:0; }
+.profile-field input { width:100%;min-width:0;max-width:100%;min-height:46px;font-size:16px;background:var(--surface);border-color:var(--border);border-radius:12px; }
+.profile-field small { font-weight:500; }
+.name-field { display:flex;align-items:center;gap:12px;padding:3px 0 0; }
+.name-avatar { display:grid;place-items:center;flex:none;width:52px;height:52px;border-radius:20px 20px 20px 8px;color:var(--green);background:var(--sage); }
+.name-copy { display:grid;gap:3px;flex:1;min-width:0; }
+.name-field input { padding:8px 11px;min-height:44px; }
+.pregnancy-card { padding:16px;border-radius:23px;background:linear-gradient(145deg,#e1f1e7,#f0f5e8 65%,#f4ede2);min-width:0;overflow:hidden; }
+.pregnancy-heading { display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px; }
+.pregnancy-copy h3 { font-size:.86rem;color:var(--green);font-weight:600;letter-spacing:0; }
+.pregnancy-copy p { font-size:1.55rem;line-height:1.15;font-weight:740;color:var(--ink);letter-spacing:-.055em;margin-top:4px; }
+.stage-orbit { width:64px;height:64px;border-radius:50%;border:1px dashed #7e9f8c;position:relative;display:grid;place-items:center;flex:none; }
+.stage-orbit-heart { width:46px;height:46px;background:#fff9f0;color:#cb795d;border-radius:50%;display:grid;place-items:center;transform:rotate(-12deg);transition:transform .32s var(--ease); }
+.stage-orbit[data-stage="1"] .stage-orbit-heart { transform:scale(.88) rotate(-8deg); }
+.stage-orbit[data-stage="2"] .stage-orbit-heart { transform:scale(1) rotate(0); }
+.stage-orbit[data-stage="3"] .stage-orbit-heart { transform:scale(1.13) rotate(8deg); }
+.stage-orbit i { position:absolute;width:7px;height:7px;border-radius:50%;background:#90ad98;border:1px solid #fff;top:3px;right:9px; }
+.stage-orbit i:nth-of-type(2) { top:auto;bottom:2px;right:6px; }
+.stage-orbit i:nth-of-type(3) { top:auto;bottom:5px;left:6px; }
+.native-segmented { display:flex;padding:3px;background:#ffffff8a; }
+.native-segmented label { position:relative;flex:1;min-width:0;text-align:center;cursor:pointer; }
+.native-segmented input { position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer; }
+.native-segmented label:has(input:focus-visible) { outline:2px solid var(--green);outline-offset:3px;border-radius:10px; }
+.native-segmented label>span { display:grid;place-items:center;min-height:44px;padding:8px 4px;border-radius:11px;font-weight:650;color:var(--muted);font-size:.86rem;transition:background .18s,color .18s; }
+.native-segmented input:checked+span { background:var(--surface);color:var(--green);box-shadow:0 2px 6px #25483416; }
+.pregnancy-card .profile-field { margin-top:12px; }
+.stage-slider { padding:8px 2px 0; }
+.stage-slider output { display:block;text-align:center;font-weight:680;color:var(--green);font-size:.79rem; }
+.stage-slider input[type=range] { accent-color:var(--green);width:100%;height:40px;padding:0;border:0;background:transparent;cursor:pointer; }
+.stage-ticks { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;color:var(--muted);text-align:center;font-size:.72rem;font-weight:620; }
+.stage-ticks span:first-child { text-align:left; }.stage-ticks span:last-child { text-align:right; }
+.stage-note { margin:12px 0 0;font-size:.75rem;line-height:1.4; }
+.profile-section-heading { display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:6px; }
+.profile-section-heading h3 { font-size:1.15rem; }
+.profile-section-heading span { color:var(--green);font-size:.75rem;font-weight:650; }
+.profile-section-heading+p { margin:-10px 0 0;font-size:.79rem; }
+.condition-section { border:0;margin:0;padding:0;min-width:0; }
+.condition-section legend { color:var(--muted);font-weight:650;font-size:.81rem;padding:0 0 7px; }
+.condition-grid { display:flex;flex-wrap:wrap;gap:7px; }
+.condition { position:relative;display:flex;align-items:center;gap:7px;min-height:44px;max-width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:14px;cursor:pointer;color:var(--ink);font-size:.87rem;line-height:1.26;font-weight:590;background:var(--surface);transition:background .18s,color .18s,border-color .18s,transform .15s var(--ease); }
+.condition input[type=checkbox] { position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer; }
+.condition-icon { font-size:1.12rem;line-height:1;flex:none; }
+.condition-name { min-width:0;overflow-wrap:anywhere; }
+.condition-indicator { display:grid;place-items:center;width:16px;height:16px;flex:none;border-radius:50%;border:1px solid #b0bdb4;color:transparent;transition:background .18s,color .18s,transform .18s; }
+.condition.selected { color:var(--green);background:#e2f2e7;border-color:#94bfa6; }
+.condition.selected .condition-indicator { background:var(--green);border-color:var(--green);color:white;animation:selection-pop .28s var(--ease) both; }
+@keyframes selection-pop { 0%{transform:scale(.65)}65%{transform:scale(1.16)}100%{transform:scale(1)} }
+.condition:has(input:focus-visible) { outline:2px solid var(--green);outline-offset:2px; }
+.condition:active { transform:scale(.97); }
+@media(hover:hover){.condition:not(.selected):hover{background:var(--soft);border-color:#b3c9b9}}
+@media(max-width:350px){.pregnancy-card{padding:12px}.condition{gap:5px;padding-inline:8px;font-size:.82rem}.condition-grid{gap:6px}}
+@media(prefers-reduced-motion:reduce){.condition:active{transform:none}}
+/* A generous touch area with a lightweight track, not a browser-default field. */
+.pregnancy-card { padding:14px; }
+.pregnancy-heading { margin-bottom:8px; }
+.stage-orbit { width:48px;height:48px; }
+.stage-orbit-heart { width:34px;height:34px; }
+.stage-orbit-heart svg { width:19px;height:19px; }
+.stage-orbit i { width:5px;height:5px; }
+.stage-slider { padding-top:3px; }
+.pregnancy-card .stage-slider input[type=range] { appearance:none;-webkit-appearance:none;display:block;margin:0;height:44px;padding:0;border:0;background:transparent; }
+.stage-slider input[type=range]::-webkit-slider-runnable-track { height:6px;border-radius:20px;background:linear-gradient(to right,var(--green) 0%,var(--green) var(--progress),#cbded0 var(--progress),#cbded0 100%); }
+.stage-slider input[type=range]::-webkit-slider-thumb { appearance:none;-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;border:4px solid white;background:var(--green);box-shadow:0 1px 5px #1a4b3840; }
+.stage-slider input[type=range]::-moz-range-track { height:6px;border-radius:20px;background:#cbded0; }
+.stage-slider input[type=range]::-moz-range-progress { height:6px;background:var(--green);border-radius:20px; }
+.stage-slider input[type=range]::-moz-range-thumb { width:16px;height:16px;border:4px solid white;background:var(--green);border-radius:50%;box-shadow:0 1px 5px #1a4b3840; }
+.stage-note { margin-top:8px; }
+.condition-indicator { border:0;color:#6b8475; }
+.condition.selected .condition-indicator { color:white; }

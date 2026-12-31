@@ -6,14 +6,21 @@ export function Modal({
   onClose,
   children,
   footer,
+  navigation,
+  contentKey,
+  className,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  navigation?: ReactNode;
+  contentKey?: string;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     close = useRef<HTMLButtonElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useEffect(() => {
     const d = ref.current;
@@ -28,10 +35,11 @@ export function Modal({
       previous?.focus({ preventScroll: true });
     };
   }, []);
+  useEffect(() => { if (body.current) body.current.scrollTop = 0; }, [contentKey]);
   return (
     <dialog
       ref={ref}
-      className="modal"
+      className={'modal' + (className ? ' ' + className : '')}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
@@ -47,7 +55,8 @@ export function Modal({
           <X size={24} />
         </button>
       </div>
-      <div className="modal-body">{children}</div>
+      {navigation}
+      <div ref={body} className="modal-body">{children}</div>
       {footer && <div className="modal-footer">{footer}</div>}
     </dialog>
   );

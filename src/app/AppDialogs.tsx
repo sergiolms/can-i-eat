@@ -1,10 +1,9 @@
-import { useId } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { SOURCES, type Profile } from '../shared/domain';
 import { Modal } from '../shared/ui';
-import { AccountPanel, type Account, type PrivateData } from '../features/account';
-import { ProfileForm } from '../features/profile';
-export type Dialog = 'profile' | 'sources' | 'privacy' | 'install' | null;
+import { type Account, type PrivateData } from '../features/account';
+import { ProfileDialog } from './ProfileDialog';
+export type Dialog = 'profile' | 'account' | 'sources' | 'privacy' | 'install' | null;
 export function AppDialogs({
   dialog,
   setDialog,
@@ -22,37 +21,19 @@ export function AppDialogs({
   onReset: () => void;
   onDelete: () => void;
 }) {
-  const { profile, sync, hasGuest } = data;
-  const profileFormId = useId();
   return (
     <>
-      {' '}
-      {dialog === 'profile' && (
-        <Modal
-          key={dialog}
-          title="Tu perfil"
+      {(dialog === 'profile' || dialog === 'account') && (
+        <ProfileDialog
+          section={dialog}
+          onSection={setDialog}
+          account={account}
+          data={data}
+          onSave={onSave}
+          onReset={onReset}
+          onDelete={onDelete}
           onClose={() => setDialog(null)}
-          footer={
-            <button type="submit" form={profileFormId} className="primary full">
-              Guardar preferencias
-            </button>
-          }
-        >
-          <AccountPanel
-            account={account}
-            sync={sync}
-            hasGuest={hasGuest}
-            onImport={data.moveGuest}
-            onDelete={onDelete}
-          />
-          <ProfileForm
-            formId={profileFormId}
-            profile={profile}
-            onSave={onSave}
-            onReset={onReset}
-            syncEnabled={sync.enabled}
-          />
-        </Modal>
+        />
       )}
       {dialog === 'sources' && (
         <Modal key={dialog} title="Fuentes y criterios" onClose={() => setDialog(null)}>
@@ -92,7 +73,7 @@ export function AppDialogs({
             Puedes desactivar la sincronización, borrar datos o eliminar tu cuenta desde el perfil.
             No usamos Firebase Analytics.
           </p>
-          <button className="secondary full" onClick={() => setDialog('profile')}>
+          <button className="secondary full" onClick={() => setDialog('account')}>
             Gestionar cuenta y datos
           </button>
         </Modal>
