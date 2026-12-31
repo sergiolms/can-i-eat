@@ -10,7 +10,7 @@
   margin: auto 0 0;
   border-radius: 25px 25px 0 0;
   overflow: hidden;
-  box-shadow: 0 -12px 70px #3d254330;
+  box-shadow: 0 -12px 70px #52372b30;
 }
 .modal[open] {
   display: flex;
@@ -18,7 +18,7 @@
   animation: sheet-in .25s var(--ease) both;
 }
 .modal::backdrop {
-  background: #3d254369;
+  background: #52372b69;
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   animation: backdrop-in .22s ease both;

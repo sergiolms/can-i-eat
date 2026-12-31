@@ -14,3 +14,5 @@ playwright-report/
 *-debug.log
 .firebase/
 public/paddle-ocr-v1/
+
+/public/local-ai/

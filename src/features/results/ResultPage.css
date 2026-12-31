@@ -44,3 +44,9 @@
 .dish-uncertain button { flex-shrink:0;color:#79520b;font-size:.77rem; }
 .result-page .notice { border-radius:20px; font-size:.79rem; padding:12px; }
 @media(min-width:720px){.result-page .count span{font-size:.83rem}.result-page .count strong{font-size:1.25rem}.result-page .dish summary,.result-page .finding-summary{padding-block:15px}}
+.local-ai { margin: 8px 0 15px; }
+.ai-toggle { min-height: 44px; font-size: .85rem; }
+.ai-options { padding: 14px; background: var(--soft); border-radius: 22px 10px 22px 10px; }
+.ai-options p { font-size: .83rem; color: var(--muted); margin: 0 0 10px; }
+.ai-options button { min-height: 44px; }
+.ai-progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: space-between; font-size: .85rem; }

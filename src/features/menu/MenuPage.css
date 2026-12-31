@@ -3,8 +3,8 @@
 .menu-capture-surface { text-align:center; min-width:0; border: 1px solid var(--border); border-radius: 26px; padding: 24px 16px 16px; background: var(--surface); transition: background .2s, border-color .2s; }
 .menu-capture-surface.is-dragging { background:var(--sage); border-color:var(--green); }
 .menu-capture-art { display:grid;place-items:center; height:132px; position:relative; color:var(--green); margin:0 auto 18px; width:132px; background:var(--soft);border-radius:42% 58% 55% 45%; }
-.capture-paper { position:absolute; width:58px;height:77px;border:1.5px solid #b79ac3;border-radius:8px;background:var(--surface);transform:rotate(-9deg);display:grid;align-content:center;gap:8px;padding:11px; }
-.capture-paper i { display:block;height:2px;border-radius:3px;background:#c7b1d0; }
+.capture-paper { position:absolute; width:58px;height:77px;border:1.5px solid #d99883;border-radius:8px;background:var(--surface);transform:rotate(-9deg);display:grid;align-content:center;gap:8px;padding:11px; }
+.capture-paper i { display:block;height:2px;border-radius:3px;background:#e0aa94; }
 .capture-paper i:nth-child(2n) { width:75%; }
 .menu-capture-art>svg { z-index:1; }
 .is-reading .menu-capture-art>svg { animation:menu-scan 1.7s ease-in-out infinite; }
@@ -24,3 +24,7 @@
 @media(prefers-reduced-motion:reduce){.is-reading .menu-capture-art>svg{animation:none}}
 
 .alternative-dish { margin-top:12px; min-height:48px; text-align:left; overflow-wrap:anywhere; }
+.menu-link-toggle { margin: 12px auto 0; justify-content: center; min-height: 44px; }
+.menu-link-form { display: grid; gap: 8px; margin: 8px auto 0; max-width: 430px; }
+.menu-link-form input { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; }
+.menu-link-form button { min-height: 48px; }

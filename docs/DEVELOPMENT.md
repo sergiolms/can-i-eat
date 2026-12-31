@@ -105,3 +105,7 @@ src/
 ## Lectura de cartas
 
 El OCR interpreta los platos y abre los resultados automáticamente. Se reparan errores visuales claros; las alternativas ambiguas y líneas de baja confianza se señalan por plato y nunca se usan para eliminar riesgos identificados. El ajuste opcional permite confirmar una lectura o editar, añadir y eliminar platos; la valoración, el historial y los favoritos se actualizan manteniendo la identidad de la consulta. No se guarda la imagen ni se usa IA remota. La confianza OCR no prueba que una carta esté completa.
+
+### Interpretación local opcional y enlaces
+
+La carta web/PDF se lee mediante HTTPS y CORS desde el navegador, sin proxy ni credenciales. Si el origen no autoriza la lectura, se puede importar una captura o el archivo. El modelo MiniLM multilingüe cuantizado se ejecuta en un worker con WASM, con descarga inicial del modelo público y caché del navegador. Las referencias vectoriales se generan con `node scripts/generate-menu-embeddings.mjs` solo cuando cambia el vocabulario de recetas o el modelo fijado. Las hipótesis no confirman ingredientes ni sustituyen las reglas; nunca eliminan avisos. El runtime se prepara junto con OCR en `npm run build`.

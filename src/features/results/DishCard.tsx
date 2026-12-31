@@ -13,7 +13,7 @@ export function DishCard({ name, findings, reading, onEdit }: { name: string; fi
     .replace(' La valoración general no sustituye las recomendaciones individuales.', '')
     .replace(' Confirma los ingredientes no indicados en la carta.', '');
   // Secondary risk summaries remain visible, even with details collapsed.
-  const secondary = priority.slice(1).filter(f => f.status !== 'ok' && f.id !== 'ocr-uncertain');
+  const secondary = priority.slice(1).filter(f => f.status !== 'ok' && f.id !== 'ocr-uncertain' && !(primary.id === 'ai-possible' && f.status === 'unknown'));
   return (
     <article className="dish-item">
     <details className={'dish ' + primary.status}>

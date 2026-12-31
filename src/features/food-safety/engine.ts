@@ -8,6 +8,7 @@ import {
   type SourceId,
   type Status,
 } from '../../shared/domain';
+import { cheeseNames, cheesePattern, milkPattern, dairyEvidence } from './dairy';
 import { FOODS, type Food } from './foods';
 import { findReviewedFood, isCatalogOnly, catalogContext } from './catalog';
 type Rule = {
@@ -55,8 +56,7 @@ const attached = (names: string, preparation: string) =>
       ')\\b'
   );
 // Only an explicitly attached treatment can soften a specific ingredient's warning.
-const pasteurizedCheese =
-  /\b(?:queso(?: fresco| blando| de cabra| de burgos| azul| curado| semicurado| manchego)?|mozzarella|burrata|brie|camembert|roquefort|gorgonzola|ricotta|requeson|parmesano|cheddar|manchego|gouda|emmental|feta|mascarpone) (?:de leche pasteurizada|pasteurizad[oa])\b/;
+const pasteurizedCheese = new RegExp('\\b(?:' + cheeseNames + ') (?:de leche pasteurizada|pasteurizad[oa])\\b');
 const pasteurizedSauce =
   /\b(?:mayonesa|mahonesa|alioli) (?:con|de|elaborad[oa] con) huevos? (?:liquidos? )?pasteurizad[oa]s?\b/;
 const rules: Rule[] = [
@@ -196,8 +196,7 @@ const rules: Rule[] = [
   },
   {
     id: 'cheese',
-    match:
-      /\b(quesos?|mozzarella|burrata|brie|camembert|roquefort|gorgonzola|ricotta|requeson|parmesano|cheddar|manchego|gouda|emmental|feta|mascarpone)\b/,
+    match: cheesePattern,
     unless: pasteurizedCheese,
     status: 'check',
     title: 'Tipo de queso y pasteurización',
@@ -463,8 +462,7 @@ const compiledRules = rules.map((rule) => ({
 const allergyMap: Partial<Record<Condition, { tags: string[]; words: RegExp }>> = {
   milk: {
     tags: ['milk'],
-    words:
-      /\b(leche|lactosa|suero de leche|caseina|queso|yogur(?:es)?|yogurts?|mantequilla|nata|crema de leche|mozzarella|burrata|brie)\b/,
+    words: milkPattern,
   },
   gluten: {
     tags: ['gluten', 'wheat', 'barley', 'rye', 'oats', 'spelt', 'kamut'],
@@ -576,33 +574,33 @@ function allergyFindings(text: string, profile: Profile, product?: Product): Fin
       });
     }
     if (cond === 'lactose') {
-      const dairy =
-        /\b(leche|lactosa|nata|suero|quesos?|yogur(?:es)?|yogurts?|mantequilla|crema|bechamel|caseina|lactosuero|helado|croquetas?|salsas?|pizza|gratinad[oa]s?|pure|batido|fiambre|hamburguesas?)\b/.test(
-          t
-        );
+      const dairy = dairyEvidence(t);
       const free = /\b(sin lactosa|0 lactosa)\b/.test(t);
-      const possible =
-        !!dairy || !!product?.allergens.some((x) => x.replace(/^en:/, '') === 'milk');
+      const tagged = !!product?.allergens.some((x) => x.replace(/^en:/, '') === 'milk');
+      const possible = !!(dairy.match || dairy.recipe || tagged);
       if (possible || free) {
+        const parmesanOnly = !!dairy.parmesan && !dairy.otherDairy && !dairy.recipe && !free;
         out.push({
           id: 'lactose',
           status: 'check',
-          title: free ? 'Sin lactosa declarado' : 'Intolerancia a la lactosa',
-          detail: free
-            ? 'Comprueba la declaración real y los demás ingredientes. No equivale a ausencia de proteína láctea.'
-            : 'Puede contener lactosa; verifica el etiquetado, la cantidad y tu tolerancia individual.',
-          source: 'lactose',
-          question: '¿Contiene lactosa o se ha añadido algún lácteo?',
+          title: parmesanOnly ? 'Parmesano: lactosa generalmente muy baja' : free ? 'Sin lactosa declarado: verifica ingredientes' : 'Lácteos por comprobar',
+          detail: parmesanOnly
+            ? 'El Parmigiano Reggiano DOP es naturalmente exento de lactosa. Confirma el tipo exacto de queso y otros lácteos añadidos al plato.'
+            : free
+            ? 'Comprueba que la declaración se aplica a todo el producto o plato. Sin lactosa no equivale a ausencia de proteína láctea.'
+            : 'Puede contener lactosa; verifica los ingredientes, la cantidad y tu tolerancia individual.',
+          matched: dairy.parmesan || dairy.match || dairy.recipe,
+          source: parmesanOnly ? 'parmigiano' : 'lactose',
+          question: parmesanOnly ? '¿Es Parmigiano Reggiano DOP? ¿Lleva otros lácteos?' : '¿Contiene lactosa o se ha añadido algún lácteo?',
         });
       } else {
         out.push({
           id: 'lactose',
           status: 'ok',
-          title: 'Sin lactosa identificada',
-          detail:
-            'No se han identificado ingredientes habitualmente con lactosa. No garantiza su ausencia; confirma ingredientes añadidos y sigue tu tolerancia individual.',
+          title: 'Sin indicios de lácteos',
+          detail: 'No se han identificado lácteos en la información disponible. No garantiza su ausencia; confirma ingredientes añadidos y sigue tu tolerancia individual.',
           source: 'lactose',
-          question: '¿Se ha añadido leche, nata, mantequilla u otro lácteo?',
+          question: '¿Se ha añadido algún lácteo?',
         });
       }
     }

@@ -19,7 +19,7 @@
 .account-import { display: grid; gap: 7px; }
 .account-import p, .sync-section p { margin: 0; }
 .account-panel { gap:16px;padding:0;margin:0;border:0; }
-.account-heading { background:linear-gradient(125deg,#f0e2f5,#fbe6dc);padding:19px 16px;border-radius:23px;gap:13px; }
+.account-heading { background:linear-gradient(125deg,#f9dccb,#fbe6dc);padding:19px 16px;border-radius:23px;gap:13px; }
 .account-symbol { width:55px;height:55px;background:var(--surface);border-radius:20px 20px 20px 8px; }
 .account-heading h3 { font-size:1.24rem; }
 .account-heading p { font-size:.85rem; }

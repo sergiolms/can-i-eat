@@ -114,8 +114,8 @@ export function validEntries(value: unknown): value is Entry[] {
         e.kind !== 'menu' || !Array.isArray(e.menuReadings) || e.menuReadings.length !== e.lines?.length ||
         !e.menuReadings.every((reading: unknown) => reading === null || (
           typeof reading === 'object' && reading !== null &&
-          Object.keys(reading).every(k => ['original', 'alternative', 'uncertain'].includes(k)) &&
-          Object.entries(reading).every(([k,v]) => typeof v === (k === 'uncertain' ? 'boolean' : 'string'))
+          Object.keys(reading).every(k => ['original', 'alternative', 'uncertain', 'possibleIngredients'].includes(k)) &&
+          Object.entries(reading).every(([k,v]) => k === 'possibleIngredients' ? Array.isArray(v) && v.length <= 4 && v.every(x => typeof x === 'string' && x.length <= 40) : typeof v === (k === 'uncertain' ? 'boolean' : 'string'))
         ))
       )) return false;
       if (e.kind === 'product' && !e.product) return false;

@@ -13,6 +13,7 @@
     "test:firebase": "npx -y firebase-tools@14.27.0 emulators:exec --only auth,firestore --project demo-can-i-eat \"vitest run tests/firestore.rules.test.ts && playwright test e2e/firebase.spec.ts\""
   },
   "dependencies": {
+    "@huggingface/transformers": "4.4.0",
     "@paddleocr/paddleocr-js": "0.4.2",
     "@tanstack/react-query": "^5.109.0",
     "@tesseract.js-data/eng": "^1.0.0",

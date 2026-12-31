@@ -6,6 +6,7 @@ export type SourceId =
   | 'off'
   | 'nhs'
   | 'lactose'
+  | 'parmigiano'
   | 'off-taxonomy'
   | 'nhs-honey'
   | 'toxins';
@@ -39,6 +40,11 @@ export const SOURCES: Record<SourceId, { title: string; url: string; description
     title: 'NIDDK · Intolerancia a la lactosa',
     url: 'https://www.niddk.nih.gov/health-information/informacion-de-la-salud/enfermedades-digestivas/intolerancia-lactosa/alimentos-dietas-nutricion',
     description: 'Alimentos, etiquetado y tolerancia individual.',
+  },
+  parmigiano: {
+    title: 'Consorcio Parmigiano Reggiano · Características nutricionales',
+    url: 'https://www.parmigianoreggiano.com/es/producto-guia-caracteristicas-nutricionales',
+    description: 'Ausencia natural de lactosa del Parmigiano Reggiano DOP; contiene proteínas de la leche.',
   },
   toxins: {
     title: 'OMS · Toxinas naturales en alimentos',
@@ -136,7 +142,7 @@ export type Product = {
   cacheStale?: boolean;
   searchComplete?: boolean;
 };
-export type MenuReading = { original?: string; alternative?: string; uncertain?: boolean };
+export type MenuReading = { original?: string; alternative?: string; uncertain?: boolean; possibleIngredients?: string[] };
 export type Entry = {
   id: string;
   kind: 'food' | 'product' | 'menu';

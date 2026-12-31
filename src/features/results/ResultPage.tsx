@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, Heart, Info, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft, Heart, Info, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { ORDER, STATUS, type Entry, type Profile, type Status } from '../../shared/domain';
 import { Empty, StatusPill, STATUS_ICONS } from '../../shared/ui';
 import { ProductImage, ProductLabel } from '../products';
 import { assessEntry } from './assessment-model';
 import { FindCard } from './FindCard';
 import { DishCard } from './DishCard';
-import { MenuEditor, type MenuInput } from '../menu';
+import { MenuEditor, useLocalInterpretation, type MenuInput } from '../menu';
 import './ResultPage.css';
 export function ResultPage({
   entry,
@@ -26,6 +26,17 @@ export function ResultPage({
   const [filter, setFilter] = useState<Status | 'all'>('all');
   const [editing, setEditing] = useState(false);
   const [editIndex, setEditIndex] = useState<number>();
+  const [aiOpen, setAiOpen] = useState(false);
+  const ai = useLocalInterpretation((ingredients) => {
+    const lines = entry.lines || [];
+    const readings = lines.map((_, i) => {
+      const reading = { ...entry.menuReadings?.[i], possibleIngredients: ingredients[i] || [] };
+      return reading;
+    });
+    onEditMenu({ lines, readings, uncertain: entry.menuReadUncertain });
+    setAiOpen(false);
+  }, entry.id + JSON.stringify(entry.lines));
+  const aiApplied = entry.menuReadings?.some(r => Array.isArray(r?.possibleIngredients));
   const { dishes, findings, summary, counts, groups } = useMemo(
     () => assessEntry(entry, profile),
     [entry, profile]
@@ -99,6 +110,16 @@ export function ResultPage({
               ))}
             </div>
           </div>
+          <div className="local-ai">
+            <button type="button" className="text-button ai-toggle" aria-expanded={aiOpen} onClick={() => setAiOpen(v => !v)}><Sparkles size={17}/> {aiApplied ? 'IA local aplicada' : 'Interpretación con IA local'}</button>
+            {!aiOpen && ai.message && <span className="sr-only" role="status">{ai.message}</span>}
+            {aiOpen && <div className="ai-options">
+              {!ai.progress && <><p>Busca ingredientes habituales no indicados. Descarga inicial de unos 125 MB, sin enviar la carta ni usar una API de pago.</p>
+              <button type="button" className="secondary" onClick={() => ai.start(entry.lines || [])} disabled={!entry.lines?.length}>{aiApplied ? 'Volver a interpretar' : 'Interpretar carta'}</button></>}
+              {ai.progress && <div role="status" className="ai-progress"><span>{ai.progress}</span><button type="button" className="text-button" onClick={ai.cancel}>Cancelar</button></div>}
+              {ai.message && <p role="status">{ai.message}</p>}
+            </div>}
+          </div>
           {ORDER.filter((s) => filter === 'all' || s === filter).map((s) => {
             const group = groups[s];
             return (
@@ -138,7 +159,7 @@ export function ResultPage({
         focusIndex={editIndex}
         menu={{ lines: entry.lines || [], readings: entry.menuReadings, uncertain: entry.menuReadUncertain }}
         onClose={() => setEditing(false)}
-        onSave={menu => { onEditMenu(menu); setFilter('all'); setEditing(false); }}
+        onSave={menu => { ai.cancel(); onEditMenu(menu); setFilter('all'); setEditing(false); }}
       />}
       {entry.product && <ProductLabel product={entry.product} />}
       <div className="notice">

@@ -1,9 +1,17 @@
 import {preparePaddleAssets} from './prepare-paddle-assets.mjs';
 await preparePaddleAssets();
-import {mkdir,copyFile,cp} from 'node:fs/promises';
+import {mkdir,copyFile,cp,rm} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {dirname,join} from 'node:path';
 const dir='public/ocr-assets';
 await mkdir(dir,{recursive:true});
 for(const f of ['tesseract-core-lstm.wasm.js','tesseract-core-simd-lstm.wasm.js'])await copyFile('node_modules/tesseract.js-core/'+f,dir+'/'+f);
 for(const lang of ['spa','eng'])await copyFile('node_modules/@tesseract.js-data/'+lang+'/4.0.0_best_int/'+lang+'.traineddata.gz',dir+'/'+lang+'.traineddata.gz');
 await cp('node_modules/pdfjs-dist/cmaps','public/pdf-cmaps',{recursive:true});
 await cp('node_modules/pdfjs-dist/standard_fonts','public/pdf-fonts',{recursive:true});
+const aiDir='public/local-ai';
+await rm(aiDir,{recursive:true,force:true});
+await mkdir(aiDir,{recursive:true});
+const require=createRequire(import.meta.url);
+const aiOrt=dirname(createRequire(require.resolve('@huggingface/transformers')).resolve('onnxruntime-web'));
+for(const f of ['ort-wasm-simd-threaded.asyncify.mjs','ort-wasm-simd-threaded.asyncify.wasm'])await copyFile(join(aiOrt,f),join(aiDir,f));

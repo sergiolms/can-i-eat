@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Camera, Image as ImageIcon, LockKeyhole, Plus, ScanLine, X } from 'lucide-react';
+import { Camera, Image as ImageIcon, LockKeyhole, Link2, Plus, ScanLine, X } from 'lucide-react';
 import { Busy } from '../../shared/ui';
 import { MenuEditor } from './MenuEditor';
 import { useMenuDraft, type MenuInput } from './useMenuDraft';
@@ -8,8 +8,9 @@ import './MenuPage.css';
 export function MenuPage({ onOpen, visible }: { onOpen: (menu: MenuInput) => void; visible: boolean }) {
   const fileInput = useRef<HTMLInputElement>(null), cameraInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false), [manual, setManual] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false), [link, setLink] = useState('');
   const dragDepth = useRef(0);
-  const { progress, error, busy, readFiles, cancel } = useMenuDraft(visible, onOpen, () => {
+  const { progress, error, busy, readFiles, readLink, cancel } = useMenuDraft(visible, onOpen, () => {
     if (fileInput.current) fileInput.current.value = '';
     if (cameraInput.current) cameraInput.current.value = '';
   });
@@ -31,6 +32,11 @@ export function MenuPage({ onOpen, visible }: { onOpen: (menu: MenuInput) => voi
             <button className="primary" onClick={() => cameraInput.current?.click()}><Camera size={21}/> Hacer foto</button>
             <button className="secondary" onClick={() => fileInput.current?.click()}><ImageIcon size={20}/> Fotos o PDF</button>
           </div>
+          <button type="button" className="text-button menu-link-toggle" aria-expanded={linkOpen} onClick={() => setLinkOpen(v => !v)}><Link2 size={18}/> Pegar enlace</button>
+          {linkOpen && <form className="menu-link-form" onSubmit={e => { e.preventDefault(); void readLink(link); }}>
+            <input type="url" aria-label="Enlace de la carta" placeholder="https://…" value={link} onChange={e => setLink(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" required/>
+            <button type="submit" className="primary" disabled={!link.trim()}>Analizar enlace</button>
+          </form>}
           <p className="upload-hint"><LockKeyhole size={15}/> Lectura en tu dispositivo</p>
         </>}
         <input hidden ref={fileInput} type="file" accept="image/*,application/pdf,.pdf" multiple aria-label="Archivos de la carta" onChange={e => void readFiles(e.target.files)}/>

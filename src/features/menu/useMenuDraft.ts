@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { readMenuLink } from './menu-link';
 import { interpretMenu } from './read-menu';
+import { splitMenu } from './parse';
 import type { MenuReading } from '../../shared/domain';
 
 export type MenuInput = {
@@ -28,9 +30,8 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
     }
   }, [visible]);
 
-  async function readFiles(list: FileList | File[] | null) {
-    if (!list?.length || !visible) return;
-    const files = Array.from(list);
+  async function run(input: File[] | string) {
+    if (!visible) return;
     controller.current?.abort();
     const c = new AbortController();
     controller.current = c;
@@ -38,17 +39,23 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
     setError('');
     setProgress('Preparando carta…');
     try {
-      const { extractMenu } = await import('./ocr');
-      const output = await extractMenu(
-        files,
+      const loaded = typeof input === 'string'
+        ? await readMenuLink(input, c.signal)
+        : { files: input };
+      if (c.signal.aborted || controller.current !== c) return;
+      const output = 'text' in loaded
+        ? { text: loaded.text, needsReview: loaded.uncertain, uncertainTexts: [] }
+        : await (await import('./ocr')).extractMenu(
+        loaded.files,
         (message) => {
           if (controller.current === c && !c.signal.aborted) setProgress(message);
         },
         c.signal
       );
       if (c.signal.aborted || controller.current !== c || !active.current) return;
-      const menu = interpretMenu(output.text, output.uncertainTexts);
-      if (!menu.lines.length) throw Error('No hemos encontrado platos. Prueba con otra foto.');
+      const digitalLines = 'text' in loaded ? splitMenu(output.text) : null;
+      const menu = digitalLines ? { lines: digitalLines, readings: digitalLines.map(() => null) } : interpretMenu(output.text, output.uncertainTexts);
+      if (!menu.lines.length) throw Error('No hemos encontrado platos. Prueba con otro enlace o una foto.');
       onRead({ ...menu, uncertain: output.needsReview && !menu.readings.some(r => r?.uncertain) });
     } catch (e) {
       if (!c.signal.aborted && controller.current === c)
@@ -63,6 +70,11 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
     }
   }
 
+  function readFiles(list: FileList | File[] | null) {
+    if (list?.length) return run(Array.from(list));
+  }
+  function readLink(url: string) { return run(url); }
+
   function cancel() {
     controller.current?.abort();
     controller.current = null;
@@ -71,5 +83,5 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
     setError('');
     onFinish();
   }
-  return { progress, error, busy, readFiles, cancel };
+  return { progress, error, busy, readFiles, readLink, cancel };
 }

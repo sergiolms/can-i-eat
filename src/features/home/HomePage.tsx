@@ -265,7 +265,7 @@ export function HomePage({
           <MenuIllustration />
           <div>
             <strong>Leer carta</strong>
-            <small>Foto o PDF</small>
+            <small>Foto, PDF o enlace</small>
           </div>
           <ArrowRight size={21} />
         </button>

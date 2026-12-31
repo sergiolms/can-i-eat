@@ -1,3 +1,4 @@
+import { INGREDIENTS } from '../menu';
 import { ORDER, type Entry, type Finding, type MenuReading, type Profile, type Status } from '../../shared/domain';
 import { analyze, overall } from '../food-safety';
 // A spelling repair may add information but never erase a known risk from the
@@ -27,6 +28,20 @@ export function assessMenuDish(name: string, profile: Profile, reading?: MenuRea
     detail: 'No se ha podido leer con suficiente nitidez una parte de este plato.',
     question: '¿Puedes confirmar el nombre y los ingredientes?', source: 'aesan',
   });
+  const possibleIngredients = (reading?.possibleIngredients || []).filter(name => INGREDIENTS.some(allowed => allowed === name));
+  const relevant = possibleIngredients.flatMap(name => {
+    const risk = analyze(name, profile, 'menu').find(f => specificRisk(f) && !!f.matched &&
+      !findings.some(current => current.id === f.id && !!current.matched && ORDER.indexOf(current.status) <= ORDER.indexOf(f.status)));
+    return risk ? [{ name, risk }] : [];
+  });
+  if (relevant.length) {
+    const names = relevant.map(item => item.name).join(', ');
+    findings.push({
+      id: 'ai-possible', status: 'check', title: 'Ingredientes por confirmar',
+      detail: 'La interpretación local sugiere ingredientes habituales que no constan en la carta. No están confirmados.',
+      question: '¿El plato lleva ' + names + '?', source: relevant[0].risk.source,
+    });
+  }
   return findings;
 }
 export type AssessedDish = { name: string; index: number; findings: Finding[]; status: Status };

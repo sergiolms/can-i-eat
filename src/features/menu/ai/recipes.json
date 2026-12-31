@@ -1,0 +1,409 @@
+[
+  {
+    "names": [
+      "espaguetis a la carbonara",
+      "pasta con salsa carbonara",
+      "spaghetti alla carbonara"
+    ],
+    "possible": [
+      "huevo",
+      "queso",
+      "jamón curado"
+    ]
+  },
+  {
+    "names": [
+      "ensalada César",
+      "caesar salad",
+      "ensalada caesar con pollo"
+    ],
+    "possible": [
+      "huevo",
+      "queso",
+      "pescado",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "pasta con pesto genovés",
+      "salsa pesto",
+      "pasta al pesto"
+    ],
+    "possible": [
+      "queso",
+      "frutos secos"
+    ]
+  },
+  {
+    "names": [
+      "croquetas de jamón",
+      "croquetas de boletus",
+      "croquetas caseras"
+    ],
+    "possible": [
+      "leche",
+      "trigo",
+      "huevo"
+    ]
+  },
+  {
+    "names": [
+      "tortilla de patatas",
+      "tortilla española",
+      "omelette"
+    ],
+    "possible": [
+      "huevo"
+    ]
+  },
+  {
+    "names": [
+      "tarta de queso",
+      "cheesecake",
+      "pastel de queso"
+    ],
+    "possible": [
+      "queso",
+      "huevo",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "tiramisú italiano",
+      "tiramisu",
+      "postre tiramisú"
+    ],
+    "possible": [
+      "queso",
+      "huevo",
+      "alcohol",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "huevos benedictinos",
+      "eggs benedict",
+      "huevos benedict con holandesa"
+    ],
+    "possible": [
+      "huevo",
+      "mantequilla",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "pizza cuatro quesos",
+      "pizza quattro formaggi",
+      "pizza de quesos"
+    ],
+    "possible": [
+      "queso",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "lasaña boloñesa",
+      "lasagna bolognese",
+      "canelones de carne con bechamel"
+    ],
+    "possible": [
+      "leche",
+      "queso",
+      "trigo",
+      "huevo"
+    ]
+  },
+  {
+    "names": [
+      "salsa bechamel",
+      "salsa blanca bechamel",
+      "béchamel"
+    ],
+    "possible": [
+      "leche",
+      "mantequilla",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "salsa holandesa",
+      "hollandaise sauce"
+    ],
+    "possible": [
+      "huevo",
+      "mantequilla"
+    ]
+  },
+  {
+    "names": [
+      "pasta alfredo",
+      "fettuccine alfredo"
+    ],
+    "possible": [
+      "queso",
+      "mantequilla",
+      "nata",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "risotto de setas",
+      "risotto con boletus",
+      "risotto italiano"
+    ],
+    "possible": [
+      "queso",
+      "mantequilla",
+      "alcohol"
+    ]
+  },
+  {
+    "names": [
+      "mayonesa casera",
+      "salsa alioli",
+      "mahonesa"
+    ],
+    "possible": [
+      "huevo"
+    ]
+  },
+  {
+    "names": [
+      "crema catalana",
+      "crème brûlée",
+      "natillas",
+      "flan de huevo"
+    ],
+    "possible": [
+      "leche",
+      "huevo"
+    ]
+  },
+  {
+    "names": [
+      "mousse de chocolate",
+      "mousse casera"
+    ],
+    "possible": [
+      "huevo",
+      "nata"
+    ]
+  },
+  {
+    "names": [
+      "satay de pollo",
+      "salsa satay",
+      "salsa de cacahuetes"
+    ],
+    "possible": [
+      "cacahuete",
+      "soja"
+    ]
+  },
+  {
+    "names": [
+      "hummus",
+      "humus de garbanzos",
+      "hummus con tahini"
+    ],
+    "possible": [
+      "sésamo"
+    ]
+  },
+  {
+    "names": [
+      "salsa romesco",
+      "calçots con romesco"
+    ],
+    "possible": [
+      "frutos secos",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "salsa ponzu",
+      "salsa teriyaki",
+      "yakitori con teriyaki"
+    ],
+    "possible": [
+      "soja",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "pad thai",
+      "fideos pad thai"
+    ],
+    "possible": [
+      "cacahuete",
+      "huevo",
+      "pescado",
+      "marisco"
+    ]
+  },
+  {
+    "names": [
+      "ramen japonés",
+      "sopa ramen"
+    ],
+    "possible": [
+      "soja",
+      "trigo",
+      "huevo"
+    ]
+  },
+  {
+    "names": [
+      "sopa miso",
+      "miso soup"
+    ],
+    "possible": [
+      "soja",
+      "pescado"
+    ]
+  },
+  {
+    "names": [
+      "salsa de ostras",
+      "oyster sauce"
+    ],
+    "possible": [
+      "marisco",
+      "soja"
+    ]
+  },
+  {
+    "names": [
+      "steak tartar",
+      "tartar de ternera"
+    ],
+    "possible": [
+      "carne cruda",
+      "huevo",
+      "mostaza"
+    ]
+  },
+  {
+    "names": [
+      "ceviche peruano",
+      "tartar de salmón",
+      "sashimi"
+    ],
+    "possible": [
+      "pescado crudo"
+    ]
+  },
+  {
+    "names": [
+      "tabla de embutidos",
+      "tabla de charcutería"
+    ],
+    "possible": [
+      "jamón curado"
+    ]
+  },
+  {
+    "names": [
+      "crepes",
+      "crêpes",
+      "pancakes",
+      "tortitas americanas"
+    ],
+    "possible": [
+      "leche",
+      "huevo",
+      "trigo"
+    ]
+  },
+  {
+    "names": [
+      "tempura de verduras",
+      "tempura japonesa"
+    ],
+    "possible": [
+      "trigo",
+      "huevo"
+    ]
+  },
+  {
+    "names": [
+      "salsa de mostaza",
+      "vinagreta de mostaza"
+    ],
+    "possible": [
+      "mostaza"
+    ]
+  },
+  {
+    "names": [
+      "manzana",
+      "kiwi",
+      "fruta fresca",
+      "naranja",
+      "plátano",
+      "pera",
+      "fresas",
+      "fruta cortada"
+    ],
+    "possible": []
+  },
+  {
+    "names": [
+      "pollo asado",
+      "pollo a la plancha",
+      "filete de ternera",
+      "carne a la parrilla",
+      "pavo asado",
+      "pollo asado con patatas",
+      "pollo con patatas",
+      "pollo al horno con guarnición"
+    ],
+    "possible": []
+  },
+  {
+    "names": [
+      "ensalada de tomate",
+      "ensalada verde",
+      "lechuga",
+      "verduras a la plancha",
+      "patatas asadas"
+    ],
+    "possible": []
+  },
+  {
+    "names": [
+      "arroz blanco",
+      "pasta sin salsa",
+      "pan",
+      "tostada con tomate",
+      "tostada con queso"
+    ],
+    "possible": []
+  },
+  {
+    "names": [
+      "agua mineral",
+      "café solo",
+      "infusión",
+      "zumo de naranja"
+    ],
+    "possible": []
+  },
+  {
+    "names": [
+      "plato del día",
+      "especial de la casa",
+      "sugerencia del chef"
+    ],
+    "possible": []
+  }
+]
