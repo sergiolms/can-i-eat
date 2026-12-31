@@ -6,3 +6,9 @@
   .home-page .quick-section { margin-top: 11px; }
 }
 @media (max-width: 350px) { .home-page .hero-heading { min-height: 103px; } }
+
+/* Once the user starts a lookup, give its results priority over the landing art. */
+.home-page.is-searching .hero-heading { display: block; min-height: 0; margin-bottom: 6px; }
+.home-page.is-searching .hero-copy h1 { font-size: clamp(1.35rem, 5vw, 1.8rem); line-height: 1.15; }
+.home-page.is-searching .hero-copy p,
+.home-page.is-searching .food-illustration { display: none; }

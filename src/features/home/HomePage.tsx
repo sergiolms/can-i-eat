@@ -94,7 +94,7 @@ export function HomePage({
     input.current?.focus();
   }
   return (
-    <div className="home-page">
+    <div className={'home-page' + (searching ? ' is-searching' : '')}>
       <section className="home-hero">
         <div className="hero-heading">
           <div className="hero-copy">

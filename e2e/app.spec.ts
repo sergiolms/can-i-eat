@@ -421,6 +421,8 @@ test('listas y carta: explicaciones con espacio y filtros compactos en 320 px',a
  await page.setViewportSize({width:320,height:680});await page.goto('./');
  const finder=page.getByRole('combobox',{name:'Buscar alimento'});
  await finder.fill('jamon');
+ await expect(page.locator('.home-page .food-illustration')).toBeHidden();
+ await expect(finder).toBeFocused();
  const card=page.getByRole('option').first();await expect(card).toBeVisible();
  const geometry=await card.evaluate(e=>{
   const title=e.querySelector('strong')!.getBoundingClientRect(),reason=e.querySelector('small')!.getBoundingClientRect(),pill=e.querySelector('.pill')!.getBoundingClientRect();
@@ -429,6 +431,7 @@ test('listas y carta: explicaciones con espacio y filtros compactos en 320 px',a
  expect(geometry.reasonWidth).toBeGreaterThan(geometry.titleWidth);
  expect(geometry.reasonRight).toBeGreaterThanOrEqual(geometry.pillRight-1);
  await finder.fill('');
+ await expect(page.locator('.home-page .food-illustration')).toBeVisible();
  await page.getByRole('button',{name:/^Leer carta/}).click();
  await page.locator('#menu-text').fill('Jamón serrano\nPollo asado\nEspecial de la casa\nQueso fresco');
  await page.getByRole('button',{name:'Analizar 4 platos'}).click();
