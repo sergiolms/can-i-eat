@@ -37,7 +37,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - name: Build for Firebase emulators
         run: npm run build
         env:
@@ -62,6 +62,8 @@ jobs:
           node scripts/validate-firebase-env.mjs
           npm run build
       - run: npm run test:e2e
+      - name: WebKit mobile — OCR, links and authentication
+        run: npm run test:e2e:webkit
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

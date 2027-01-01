@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "vitest run tests",
     "test:e2e": "playwright test",
+    "test:e2e:webkit": "playwright test -c playwright.webkit.config.ts",
     "test:rules": "npx -y firebase-tools@14.27.0 emulators:exec --only firestore --project demo-can-i-eat \"vitest run tests/firestore.rules.test.ts\"",
     "test:firebase": "npx -y firebase-tools@14.27.0 emulators:exec --only auth,firestore --project demo-can-i-eat \"vitest run tests/firestore.rules.test.ts && playwright test e2e/firebase.spec.ts\""
   },

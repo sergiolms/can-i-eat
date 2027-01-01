@@ -1,5 +1,6 @@
 import { test, expect, expectDishes, enterMenu } from './fixtures';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import type { BrowserContext, Page } from '@playwright/test';
 const fixture = (name: string) => fileURLToPath(new URL('./fixtures/' + name, import.meta.url));
 test.use({ serviceWorkers: 'block' });
@@ -108,8 +109,22 @@ test('si falta el modelo, Tesseract local sigue leyendo imágenes', async ({ pag
   await page.goto('./');
   await page.getByRole('button', { name: /^Leer carta/ }).click();
   await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
-  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
+  await expectDishes(page, [/At[uú]n rojo/i]);
   expect(fallback.length).toBeGreaterThan(0);
+  // Rendering and OCR confidence vary between Chromium and WebKit. A spelling
+  // ambiguity in a risk-bearing ingredient must never silently become apto.
+  const exact = page.getByRole('heading', { name: /Jam[oó]n serrano/i, level: 3 });
+  const uncertain = page.locator('.dish-item').filter({ has: page.getByText('¿Podría ser «Jamón serrano»?') });
+  await expect(exact.or(uncertain)).toBeVisible();
+  if (!(await exact.isVisible())) {
+    await expect(uncertain.locator('.dish')).not.toHaveClass(/\bok\b/);
+    await uncertain.getByRole('button', { name: /^Modificar / }).click();
+    const dialog = page.getByRole('dialog', { name: 'Confirmar plato' });
+    await dialog.getByRole('button', { name: 'Usar «Jamón serrano»' }).click();
+    await dialog.getByRole('button', { name: 'Confirmar y actualizar' }).click();
+  }
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
+  await expect(page.locator('.dish-item').filter({ has: exact }).locator('.dish')).toHaveClass(/\bavoid\b/);
 });
 
 test('carta a dos columnas: conserva platos y palabras de riesgo', async ({ page }) => {
@@ -258,4 +273,46 @@ test('en PWA iOS prepara Google Auth antes de la pulsación, sin contactar Fires
   await page.getByRole('button',{name:'Guía',exact:true}).click();
   await expect(page.getByRole('heading',{name:/Guía/i}).first()).toBeVisible();
   expect(external.every(origin=>!origin.includes('firestore.googleapis.com'))).toBe(true);
+});
+
+// JPEG pixels are stored rotated, as on a camera; the EXIF orientation needs
+// to be honoured before recognition. No personal photo or metadata is used.
+test('una foto JPEG girada con orientación EXIF se lee en vertical', async ({page}) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: /^Leer carta/ }).click();
+  const rotated = await page.evaluate(async (source) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + source;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.height; canvas.height = image.width;
+    const ctx = canvas.getContext('2d')!;
+    ctx.translate(0, canvas.height);
+    ctx.rotate(-Math.PI / 2);
+    ctx.drawImage(image, 0, 0);
+    return canvas.toDataURL('image/jpeg', 0.94).split(',')[1];
+  }, readFileSync(fixture('menu.png')).toString('base64'));
+  const jpeg = Buffer.from(rotated, 'base64');
+  // EXIF APP1 / little-endian TIFF, IFD0 Orientation=6 (90° clockwise).
+  const exif = Buffer.from('ffe1002245786966000049492a0008000000010012010300010000000600000000000000', 'hex');
+  const oriented = Buffer.concat([jpeg.subarray(0, 2), exif, jpeg.subarray(2)]);
+  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles({
+    name: 'carta-movil.jpg', mimeType: 'image/jpeg', buffer: oriented,
+  });
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
+});
+
+test('la lectura no se queda bloqueada si tampoco se puede descargar el idioma de respaldo', async ({page,context}) => {
+  await context.route('**/paddle-ocr-v1/**', route => route.abort());
+  await context.route('**/ocr-assets/*.traineddata.gz', route => route.fulfill({ status: 503, body: '' }));
+  await page.goto('./');
+  await page.getByRole('button', { name: /^Leer carta/ }).click();
+  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
+  await expect(page.getByRole('alert')).toContainText('lector alternativo', {timeout: 15_000});
+  await expect(page.getByRole('button', {name:'Cancelar',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('heading', {name:'Tu carta'})).toHaveCount(0);
+  await context.unroute('**/paddle-ocr-v1/**');
+  await context.unroute('**/ocr-assets/*.traineddata.gz');
+  await page.locator('input[aria-label="Archivos de la carta"]').setInputFiles(fixture('menu.png'));
+  await expectDishes(page, [/Jam[oó]n serrano/i, /At[uú]n rojo/i]);
 });
