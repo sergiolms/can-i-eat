@@ -142,14 +142,14 @@ export type Product = {
   cacheStale?: boolean;
   searchComplete?: boolean;
 };
-export type MenuReading = { original?: string; alternative?: string; uncertain?: boolean; possibleIngredients?: string[] };
+export type MenuReading = { original?: string; alternative?: string; uncertain?: boolean; possibleIngredients?: string[]; category?: string; declaredAllergens?: string[] };
 export type Entry = {
   id: string;
   kind: 'food' | 'product' | 'menu';
   name: string;
   product?: Product;
   lines?: string[];
-  /** Alternative OCR readings, aligned with lines. Never treated as verified ingredients. */
+  /** Menu provenance aligned with lines: OCR alternatives, possible ingredients and restaurant-declared data. */
   menuReadings?: (MenuReading | null)[];
   menuReadUncertain?: boolean;
   created: number;
@@ -190,6 +190,7 @@ export function uid() {
 
 const ALLERGEN_TRANSLATIONS: Record<string, string> = {
   milk: 'leche',
+  lactose: 'lactosa',
   eggs: 'huevo',
   gluten: 'gluten',
   wheat: 'trigo',

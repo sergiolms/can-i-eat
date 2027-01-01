@@ -536,7 +536,7 @@ function splitTraceIngredients(text: string) {
       }
     : { ingredients: text, traces: '' };
 }
-function allergyFindings(text: string, profile: Profile, product?: Product): Finding[] {
+function allergyFindings(text: string, profile: Profile, product?: Product, declaredAllergens: readonly string[] = []): Finding[] {
   const t = normalize(text);
   const out: Finding[] = [];
   for (const cond of profile.conditions) {
@@ -544,7 +544,7 @@ function allergyFindings(text: string, profile: Profile, product?: Product): Fin
     if (a) {
       const label = allergyLabels[cond] || cond;
       const tagged =
-        product?.allergens.some((x) => a.tags.includes(x.replace(/^en:/, ''))) || false;
+        [...(product?.allergens || []), ...declaredAllergens].some((x) => a.tags.includes(x.replace(/^en:/, '')));
       const trace =
         product?.traces.some((x) => a.tags.includes(x.replace(/^en:/, ''))) ||
         false ||
@@ -554,6 +554,7 @@ function allergyFindings(text: string, profile: Profile, product?: Product): Fin
       const m = t.match(a.words);
       const negated = m && new RegExp('(?:sin|libre de) ' + m[0] + '\\b').test(t);
       const verified = tagged;
+      const lactoseDeclared = cond === 'milk' && declaredAllergens.includes('lactose');
       out.push({
         id: 'allergy-' + cond,
         status: verified || trace ? 'avoid' : 'check',
@@ -561,12 +562,13 @@ function allergyFindings(text: string, profile: Profile, product?: Product): Fin
           ? 'Contiene ' + label
           : trace
             ? 'Posibles trazas de ' + label
+            : lactoseDeclared ? 'Lactosa declarada: comprueba la proteína láctea'
             : m && !negated
               ? 'Posible presencia de ' + label
               : 'Comprueba ' + label,
         detail:
           verified || trace
-            ? 'Según el etiquetado registrado, existe presencia o riesgo de contacto. No lo consumas si no es compatible con tu pauta médica.'
+            ? (declaredAllergens.length ? 'La carta del restaurante declara este alérgeno. No lo consumas si no es compatible con tu pauta médica.' : 'Según el etiquetado registrado, existe presencia o riesgo de contacto. No lo consumas si no es compatible con tu pauta médica.')
             : 'El nombre o la ausencia de coincidencias no garantiza que esté libre del alérgeno. Confirma la etiqueta completa y la contaminación cruzada con el fabricante o personal.',
         matched: verified || trace ? label : m?.[0],
         source: 'allergens',
@@ -577,19 +579,20 @@ function allergyFindings(text: string, profile: Profile, product?: Product): Fin
       const dairy = dairyEvidence(t);
       const free = /\b(sin lactosa|0 lactosa)\b/.test(t);
       const tagged = !!product?.allergens.some((x) => x.replace(/^en:/, '') === 'milk');
-      const possible = !!(dairy.match || dairy.recipe || tagged);
+      const declared = declaredAllergens.includes('lactose');
+      const possible = !!(dairy.match || dairy.recipe || tagged || declared || declaredAllergens.includes('milk'));
       if (possible || free) {
-        const parmesanOnly = !!dairy.parmesan && !dairy.otherDairy && !dairy.recipe && !free;
+        const parmesanOnly = !!dairy.parmesan && !dairy.otherDairy && !dairy.recipe && !free && !declared;
         out.push({
           id: 'lactose',
           status: 'check',
-          title: parmesanOnly ? 'Parmesano: lactosa generalmente muy baja' : free ? 'Sin lactosa declarado: verifica ingredientes' : 'Lácteos por comprobar',
-          detail: parmesanOnly
+          title: declared ? 'Lactosa declarada en la carta' : parmesanOnly ? 'Parmesano: lactosa generalmente muy baja' : free ? 'Sin lactosa declarado: verifica ingredientes' : 'Lácteos por comprobar',
+          detail: declared ? 'El restaurante indica lactosa. Confirma los ingredientes, la cantidad y tu tolerancia individual.' : parmesanOnly
             ? 'El Parmigiano Reggiano DOP es naturalmente exento de lactosa. Confirma el tipo exacto de queso y otros lácteos añadidos al plato.'
             : free
             ? 'Comprueba que la declaración se aplica a todo el producto o plato. Sin lactosa no equivale a ausencia de proteína láctea.'
             : 'Puede contener lactosa; verifica los ingredientes, la cantidad y tu tolerancia individual.',
-          matched: dairy.parmesan || dairy.match || dairy.recipe,
+          matched: declared ? 'lactosa' : dairy.parmesan || dairy.match || dairy.recipe,
           source: parmesanOnly ? 'parmigiano' : 'lactose',
           question: parmesanOnly ? '¿Es Parmigiano Reggiano DOP? ¿Lleva otros lácteos?' : '¿Contiene lactosa o se ha añadido algún lácteo?',
         });
@@ -663,7 +666,8 @@ export function analyze(
   text: string,
   profile: Profile,
   kind: 'food' | 'menu' | 'product' = 'food',
-  product?: Product
+  product?: Product,
+  declaredAllergens: readonly string[] = []
 ): Finding[] {
   const found: Finding[] = [];
   const exact = kind === 'food' ? exactFood(text) : undefined;
@@ -968,5 +972,5 @@ export function analyze(
         'El registro no contiene ingredientes legibles. Comprueba el envase antes de decidir.',
       source: 'off',
     });
-  return [...found, ...allergyFindings(allergyBody, profile, product)];
+  return [...found, ...allergyFindings(allergyBody, profile, product, declaredAllergens)];
 }

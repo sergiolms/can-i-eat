@@ -1,21 +1,12 @@
-const MAX_BYTES = 30 * 1024 * 1024;
-const MAX_HTML = 2 * 1024 * 1024;
-
-export function publicMenuUrl(value: string): URL {
-  let url: URL;
-  try { url = new URL(value.trim()); } catch { throw Error('Introduce un enlace completo (https://…).'); }
-  const host = url.hostname.toLowerCase().replace(/\.$/, '');
-  if (url.protocol !== 'https:' || url.username || url.password || (url.port && url.port !== '443') ||
-      !host.includes('.') || /^(?:\d+(?:\.\d+){3}|\[.*\])$/.test(host) || /\.(?:local|localhost|internal|test)$/.test(host) || host === 'localhost')
-    throw Error('Usa un enlace HTTPS público de la carta.');
-  url.hash = '';
-  return url;
-}
+import type { MenuReading } from '../../shared/domain';
+import { download, MAX_HTML, publicMenuUrl } from './menu-link-http';
+import { readQamareroMenu, qamareroSlug } from './providers/qamarero';
+export { publicMenuUrl } from './menu-link-http';
 
 function clean(value: string): string {
   return value.replace(/\s+/g, ' ').trim().slice(0, 500);
 }
-type LinkContent = { files: File[] } | { text: string; uncertain: boolean };
+type LinkContent = { files: File[] } | { text: string; uncertain: boolean } | { lines: string[]; readings: (MenuReading | null)[]; uncertain: boolean };
 function collectStructured(node: unknown, found: string[], depth = 0) {
   if (!node || typeof node !== 'object' || depth > 30 || found.length >= 250) return;
   if (Array.isArray(node)) { for (const item of node) collectStructured(item, found, depth + 1); return; }
@@ -65,52 +56,14 @@ export function parseMenuHtml(html: string, url: URL): { text: string; uncertain
   return { text: [...new Set(lines)].slice(0, 250).join('\n'), uncertain: true };
 }
 
-async function download(url: URL, signal: AbortSignal): Promise<{ bytes: Uint8Array<ArrayBuffer>; type: string; url: URL }> {
-  const timer = new AbortController();
-  const abort = () => timer.abort();
-  signal.addEventListener('abort', abort, { once: true });
-  if (signal.aborted) abort();
-  const timeout = setTimeout(abort, 20000);
-  try {
-    let response: Response;
-    try {
-      response = await fetch(url.href, { signal: timer.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
-    } catch {
-      if (signal.aborted) throw new DOMException('Cancelado', 'AbortError');
-      throw Error('No se puede leer esta web directamente. Descarga la carta o haz una captura y súbela.');
-    }
-    const finalUrl = publicMenuUrl(response.url || url.href);
-    if (!response.ok) throw Error('El enlace no está disponible. Comprueba que sea público.');
-    const type = (response.headers.get('content-type') || '').split(';')[0].toLowerCase();
-    const limit = type === 'text/html' ? MAX_HTML : MAX_BYTES;
-    if (Number(response.headers.get('content-length')) > limit) throw Error('El archivo del enlace es demasiado grande.');
-    const reader = response.body?.getReader();
-    if (!reader) throw Error('El enlace no contiene una carta legible.');
-    let size = 0;
-    const chunks: Uint8Array[] = [];
-    try {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.byteLength;
-        if (size > limit) throw Error('El archivo del enlace es demasiado grande.');
-        chunks.push(value);
-      }
-    } finally { await reader.cancel().catch(() => {}); }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
-    return { bytes, type, url: finalUrl };
-  } catch (error) {
-    if (timer.signal.aborted && !signal.aborted) throw Error('La carta ha tardado demasiado en descargarse. Prueba de nuevo o sube una captura.');
-    throw error;
-  } finally { clearTimeout(timeout); signal.removeEventListener('abort', abort); }
-}
-
 export async function readMenuLink(value: string, signal: AbortSignal): Promise<LinkContent> {
   let url = publicMenuUrl(value);
+  const slug = qamareroSlug(url);
+  if (slug) return readQamareroMenu(slug, signal);
   for (let depth = 0; depth < 2; depth++) {
     const response = await download(url, signal);
+    const redirectedSlug = qamareroSlug(response.url);
+    if (redirectedSlug) return readQamareroMenu(redirectedSlug, signal);
     const head = new TextDecoder().decode(response.bytes.subarray(0, 1024));
     if (head.startsWith('%PDF-')) return { files: [new File([response.bytes], 'carta.pdf', { type: 'application/pdf' })] };
     if (['image/jpeg','image/png','image/webp','image/gif','image/bmp','image/avif'].includes(response.type))

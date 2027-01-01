@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronDown, CircleHelp, PencilLine } from 'lucide-react';
-import { ORDER, SOURCES, STATUS, type Finding, type MenuReading } from '../../shared/domain';
+import { allergenName, ORDER, SOURCES, STATUS, type Finding, type MenuReading } from '../../shared/domain';
 import { STATUS_ICONS } from '../../shared/ui';
 import { FindCard } from './FindCard';
 
@@ -30,6 +30,7 @@ export function DishCard({ name, findings, reading, onEdit }: { name: string; fi
         </div>
       </summary>
       <div className="dish-details">
+        {!!reading?.declaredAllergens?.length && <p><strong>Alérgenos declarados:</strong> {reading.declaredAllergens.map(allergenName).join(', ')}</p>}
         {(primary.question || compactDetail !== primary.detail) && <p>{primary.detail}</p>}
         <a className="source-link" href={SOURCES[primary.source].url} target="_blank" rel="noreferrer">
           {SOURCES[primary.source].title}<ArrowUpRight size={13}/>

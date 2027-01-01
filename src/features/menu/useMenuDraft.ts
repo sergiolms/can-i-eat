@@ -46,6 +46,10 @@ export function useMenuDraft(visible: boolean, onRead: (menu: MenuInput) => void
         ? await readMenuLink(input, c.signal)
         : { files: input };
       if (c.signal.aborted || controller.current !== c) return;
+      if ('lines' in loaded) {
+        if (active.current) onRead(loaded);
+        return;
+      }
       const output = 'text' in loaded
         ? { text: loaded.text, needsReview: loaded.uncertain, uncertainTexts: [] }
         : await (await import('./ocr')).extractMenu(

@@ -30,11 +30,16 @@ export function MenuEditor({ menu, onClose, onSave, focusIndex }: {
   const valid = rows.filter(r => r.name.trim());
   function save() {
     if (!valid.length) return;
-    const readings = valid.map(r => r.name.trim() === r.initial ? r.reading : null);
+    const retainedDeclaration = (reading: MenuReading | null): MenuReading | null => {
+      if (!reading?.declaredAllergens && !reading?.category) return null;
+      const { declaredAllergens, category } = reading;
+      return { ...(declaredAllergens ? { declaredAllergens } : {}), ...(category ? { category } : {}) };
+    };
+    const readings = valid.map(r => r.name.trim() === r.initial ? r.reading : retainedDeclaration(r.reading));
     if (targeted) {
       const lines = [...menu.lines], nextReadings = menu.lines.map((_, i) => menu.readings?.[i] ?? null);
       lines[focusIndex!] = valid[0].name.trim();
-      nextReadings[focusIndex!] = null;
+      nextReadings[focusIndex!] = retainedDeclaration(valid[0].reading);
       onSave({ lines, readings: nextReadings, uncertain: menu.uncertain });
     } else onSave({ lines: valid.map(r => r.name.trim()), readings, uncertain: menu.uncertain });
   }

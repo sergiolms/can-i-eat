@@ -1,10 +1,18 @@
 import { INGREDIENTS } from '../menu';
-import { ORDER, type Entry, type Finding, type MenuReading, type Profile, type Status } from '../../shared/domain';
+import { normalize, ORDER, type Entry, type Finding, type MenuReading, type Profile, type Status } from '../../shared/domain';
 import { analyze, overall } from '../food-safety';
 // A spelling repair may add information but never erase a known risk from the
 // printed reading. A speculative alternative is evidence to check, not fact.
 export function assessMenuDish(name: string, profile: Profile, reading?: MenuReading | null): Finding[] {
-  const findings = [...analyze(name, profile, 'menu')];
+  const findings = [...analyze(name, profile, 'menu', undefined, reading?.declaredAllergens)];
+  // A beverage's brand may not identify its alcohol content. The restaurant's
+  // category is supporting evidence, not proof for every individual variant.
+  if (reading?.category && /\b(cervezas?|vinos?|cavas?|licores?|combinados?|cocktails?|cocteles?|destilados?)\b/.test(normalize(reading.category)) &&
+      !findings.some(f => f.id === 'alcohol' || f.id === 'no-alcohol')) {
+    findings.push({ id: 'alcohol-category', status: 'check', title: 'Comprueba el alcohol',
+      detail: 'La carta incluye esta bebida en «' + reading.category + '». El nombre no confirma su contenido de alcohol.',
+      question: '¿Es una bebida 0,0 %?', source: 'aesan' });
+  }
   const specificRisk = (f: Finding) => (f.status === 'avoid' || f.status === 'check') &&
     !['unknown', 'catalog-only'].includes(f.id);
   if (reading?.original) {
